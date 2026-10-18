@@ -66,28 +66,28 @@ export const Impact = () => {
       </div>
 
       <Card className="p-6">
-        <h3 className="font-bold text-lg mb-6">Eco Actions Over Time</h3>
+        <h3 className="font-bold text-lg mb-6 text-slate-900 dark:text-white">Eco Actions Over Time</h3>
         <div className="h-[300px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorActions" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0}/>
+                  <stop offset="5%" stopColor="#206d40" stopOpacity={0.4}/>
+                  <stop offset="95%" stopColor="#206d40" stopOpacity={0.02}/>
                 </linearGradient>
               </defs>
               <XAxis dataKey="name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} />
               <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} />
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#334155' : '#e2e8f0'} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#1e293b' : '#f1f5f9'} />
               <Tooltip 
                 contentStyle={{ 
-                  backgroundColor: isDark ? '#1e293b' : '#fff', 
-                  border: 'none',
-                  borderRadius: '8px',
-                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                  backgroundColor: isDark ? '#121c16' : '#fff', 
+                  borderColor: isDark ? '#223528' : '#e2e6de',
+                  borderRadius: '12px',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }} 
               />
-              <Area type="monotone" dataKey="actions" stroke="#22c55e" strokeWidth={3} fillOpacity={1} fill="url(#colorActions)" />
+              <Area type="monotone" dataKey="actions" stroke="#206d40" strokeWidth={3} fillOpacity={1} fill="url(#colorActions)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>

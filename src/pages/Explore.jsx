@@ -1,8 +1,20 @@
+import { useNavigate } from 'react-router-dom';
 import { INITIAL_TOPICS } from '../data/mockData';
 import { TopicCard } from '../components/explore/TopicCard';
 import { Compass, TrendingUp } from 'lucide-react';
+import { useAppContext } from '../context/AppContext';
 
 export const Explore = () => {
+  const { setSearchQuery, setSelectedCategory } = useAppContext();
+  const navigate = useNavigate();
+
+  const handleTagClick = (tag) => {
+    const query = tag.replace(/^#/, '');
+    setSelectedCategory('All');
+    setSearchQuery(query);
+    navigate('/');
+  };
+
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
       <div>
@@ -26,9 +38,14 @@ export const Explore = () => {
         </h3>
         <div className="flex flex-wrap gap-2">
           {['#ClimateAction', '#ZeroWaste', '#SaveTheOceans', '#SolarPower', '#Upcycling', '#GoGreen'].map(tag => (
-            <span key={tag} className="px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-sm cursor-pointer hover:bg-eco-100 dark:hover:bg-eco-900/50 hover:text-eco-700 dark:hover:text-eco-400 transition-colors">
+            <button
+              key={tag}
+              type="button"
+              onClick={() => handleTagClick(tag)}
+              className="px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-sm cursor-pointer hover:bg-eco-100 dark:hover:bg-eco-900/50 hover:text-eco-700 dark:hover:text-eco-400 transition-colors"
+            >
               {tag}
-            </span>
+            </button>
           ))}
         </div>
       </div>

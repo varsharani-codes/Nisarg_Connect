@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, Bell, Menu, Moon, Sun, User, Bookmark, LogOut, ChevronDown } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Search, Bell, Menu, Moon, Sun, User, Bookmark, LogOut, ChevronDown, X, Leaf } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/Button';
@@ -10,31 +10,68 @@ import { LanguageSelector } from '../ui/LanguageSelector';
 import { useTranslation } from 'react-i18next';
 
 export const Navbar = ({ onMenuClick }) => {
-  const { user, theme, toggleTheme, notifications, addNotification } = useAppContext();
+  const { 
+    user, 
+    theme, 
+    toggleTheme, 
+    notifications, 
+    addNotification, 
+    searchQuery, 
+    setSearchQuery 
+  } = useAppContext();
   const { logout } = useAuth();
   const navigate = useNavigate();
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const location = useLocation();
+  const unreadCount = notifications.length;
   const { t } = useTranslation();
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const dropdownRef = useRef(null);
+  const notificationsRef = useRef(null);
 
-  // Close dropdown on outside click
+  // Close dropdowns on outside click or Escape key
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsDropdownOpen(false);
       }
+      if (notificationsRef.current && !notificationsRef.current.contains(event.target)) {
+        setIsNotificationsOpen(false);
+      }
     };
 
-    if (isDropdownOpen) {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsDropdownOpen(false);
+        setIsNotificationsOpen(false);
+        setIsMobileSearchOpen(false);
+      }
+    };
+
+    if (isDropdownOpen || isNotificationsOpen || isMobileSearchOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isDropdownOpen]);
+  }, [isDropdownOpen, isNotificationsOpen, isMobileSearchOpen]);
+
+  const handleSearchChange = (e) => {
+    const val = e.target.value;
+    setSearchQuery(val);
+    if (location.pathname !== '/' && val.trim()) {
+      navigate('/');
+    }
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+  };
 
   // Handle logout
   const handleLogout = async () => {
@@ -75,26 +112,93 @@ export const Navbar = ({ onMenuClick }) => {
             </div>
             <input
               type="text"
+              value={searchQuery}
+              onChange={handleSearchChange}
               placeholder={t('nav.search', 'Search topics, campaigns, users...')}
-              className="block w-full pl-10 pr-3.5 py-2 border border-[#e2e6de] dark:border-[#223528] rounded-full leading-5 bg-[#f6f7f3] dark:bg-[#142018] text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-eco-500/70 focus:border-eco-600 sm:text-sm transition-all"
+              className="block w-full pl-10 pr-9 py-2 border border-[#e2e6de] dark:border-[#223528] rounded-full leading-5 bg-[#f6f7f3] dark:bg-[#142018] text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-eco-500/70 focus:border-eco-600 sm:text-sm transition-all"
             />
+            {searchQuery && (
+              <button 
+                type="button"
+                onClick={handleClearSearch}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                title="Clear search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
         {/* Right Nav */}
         <div className="flex items-center gap-2 md:gap-4">
+          {/* Mobile search toggle */}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="md:hidden" 
+            onClick={() => setIsMobileSearchOpen(prev => !prev)}
+            aria-label="Toggle search"
+          >
+            <Search className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+          </Button>
+
           <LanguageSelector />
           <Button variant="ghost" size="icon" onClick={toggleTheme}>
             {theme === 'dark' ? <Sun className="w-5 h-5 text-amber-500" /> : <Moon className="w-5 h-5 text-slate-600" />}
           </Button>
           
-          <div className="relative">
-            <Button variant="ghost" size="icon">
+          {/* Notifications Dropdown */}
+          <div className="relative" ref={notificationsRef}>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => setIsNotificationsOpen(prev => !prev)}
+              aria-label="View activity and alerts"
+            >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
                 <span className="absolute top-1.5 right-1.5 block h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0e1712]" />
               )}
             </Button>
+
+            {isNotificationsOpen && (
+              <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-[#121c16] rounded-2xl shadow-xl border border-[#e6e9e1] dark:border-[#223328] py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-4 py-2 border-b border-[#eef0eb] dark:border-[#1d2d22] flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                      Activity & Alerts
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      Session updates
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-slate-400 font-medium">
+                    {notifications.length} recent
+                  </span>
+                </div>
+
+                <div className="max-h-64 overflow-y-auto py-1 divide-y divide-slate-100 dark:divide-slate-800/60">
+                  {notifications.length === 0 ? (
+                    <div className="py-6 px-4 text-center">
+                      <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">No activity in this session</p>
+                      <p className="text-[11px] text-slate-400 dark:text-slate-600 mt-1">Actions, bookmarks, and reports will appear here</p>
+                    </div>
+                  ) : (
+                    notifications.map(n => (
+                      <div key={n.id} className="px-4 py-2.5 flex items-start gap-2.5 hover:bg-[#f8faf7] dark:hover:bg-[#18271e] transition-colors">
+                        <div className="w-6 h-6 rounded-full bg-eco-100 dark:bg-eco-900/60 flex items-center justify-center shrink-0 text-eco-700 dark:text-eco-300 mt-0.5">
+                          <Leaf className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-xs text-slate-700 dark:text-slate-200 leading-snug">
+                          {n.message}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {user ? (
@@ -175,6 +279,35 @@ export const Navbar = ({ onMenuClick }) => {
           )}
         </div>
       </div>
+
+      {/* Collapsible Mobile Search Drawer */}
+      {isMobileSearchOpen && (
+        <div className="md:hidden px-4 py-2.5 bg-white dark:bg-[#0e1712] border-t border-[#e7eae2] dark:border-[#1e2f24] animate-in fade-in slide-in-from-top-2 duration-150 shadow-md">
+          <div className="relative w-full">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+              <Search className="h-4 w-4 text-slate-400" />
+            </div>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={handleSearchChange}
+              placeholder={t('nav.search', 'Search topics, campaigns, users...')}
+              className="block w-full pl-10 pr-9 py-2 border border-[#e2e6de] dark:border-[#223528] rounded-full leading-5 bg-[#f6f7f3] dark:bg-[#142018] text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-eco-500/70 focus:border-eco-600 text-sm transition-all"
+              autoFocus
+            />
+            {searchQuery && (
+              <button 
+                type="button"
+                onClick={handleClearSearch}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                title="Clear search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 };

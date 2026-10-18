@@ -5,7 +5,8 @@ import {
   getPostErrorMessage, 
   getSavedPostErrorMessage,
   getLikeErrorMessage,
-  getCommentErrorMessage 
+  getCommentErrorMessage,
+  getIssueErrorMessage 
 } from '../utils/authErrors';
 import { 
   INITIAL_POSTS, 
@@ -50,6 +51,36 @@ function formatSupabasePost(row, isSaved = false) {
 export function AppProvider({ children }) {
   const { user: authUser, profile, isAuthenticated } = useAuth();
 
+  // Map of userId/guest -> bonusPoints in state initialized from localStorage
+  const [bonusPointsMap, setBonusPointsMap] = useState(() => {
+    try {
+      const saved = localStorage.getItem('eco_bonus_points_map');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const currentUserId = authUser?.id || 'guest';
+  const bonusPoints = bonusPointsMap[currentUserId] || 0;
+
+  const addBonusPoints = useCallback((pts) => {
+    if (!pts || typeof pts !== 'number' || isNaN(pts) || pts <= 0) return;
+    setBonusPointsMap(prev => {
+      const currentPts = prev[currentUserId] || 0;
+      const nextMap = {
+        ...prev,
+        [currentUserId]: currentPts + pts,
+      };
+      try {
+        localStorage.setItem('eco_bonus_points_map', JSON.stringify(nextMap));
+      } catch (e) {
+        console.warn('Could not persist bonus points to localStorage', e);
+      }
+      return nextMap;
+    });
+  }, [currentUserId]);
+
   // Active user object derived from authenticated Supabase profile (or null if guest)
   const activeUser = useMemo(() => {
     if (isAuthenticated && profile) {
@@ -60,7 +91,7 @@ export function AppProvider({ children }) {
         avatar: profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.full_name || profile.username || 'User')}&background=16a34a&color=fff`,
         bio: profile.bio ?? '',
         city: profile.city ?? '',
-        ecoPoints: profile.eco_points ?? 0,
+        ecoPoints: (profile.eco_points ?? 0) + bonusPoints,
         badges: profile.badges && profile.badges.length > 0 ? profile.badges : ['🌱 Eco Member'],
         createdAt: profile.created_at,
         isRealAuth: true
@@ -74,14 +105,14 @@ export function AppProvider({ children }) {
         avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(authUser.email || 'User')}&background=16a34a&color=fff`,
         bio: '',
         city: '',
-        ecoPoints: 0,
+        ecoPoints: bonusPoints,
         badges: ['🌱 Eco Member'],
         createdAt: authUser.created_at,
         isRealAuth: true
       };
     }
     return null;
-  }, [isAuthenticated, profile, authUser]);
+  }, [isAuthenticated, profile, authUser, bonusPoints]);
 
   // Real-time Community Feed State
   const [posts, setPosts] = useState(() => (!isSupabaseConfigured || !supabase) ? INITIAL_POSTS : []);
@@ -98,45 +129,112 @@ export function AppProvider({ children }) {
   // Persistent Likes State (Set of post IDs liked by current user)
   const [likedPostIds, setLikedPostIds] = useState(new Set());
 
-  const [campaigns, setCampaigns] = useState(() => {
-    const saved = localStorage.getItem('eco_campaigns');
-    return saved ? JSON.parse(saved) : INITIAL_CAMPAIGNS;
+  const [campaignsMap, setCampaignsMap] = useState(() => {
+    try {
+      const saved = localStorage.getItem('eco_campaigns_map');
+      if (saved) return JSON.parse(saved);
+      const legacy = localStorage.getItem('eco_campaigns');
+      return legacy ? { guest: JSON.parse(legacy) } : {};
+    } catch {
+      return {};
+    }
   });
 
-  const [challenges, setChallenges] = useState(() => {
-    const saved = localStorage.getItem('eco_challenges');
-    return saved ? JSON.parse(saved) : INITIAL_CHALLENGES;
+  const [challengesMap, setChallengesMap] = useState(() => {
+    try {
+      const saved = localStorage.getItem('eco_challenges_map');
+      if (saved) return JSON.parse(saved);
+      const legacy = localStorage.getItem('eco_challenges');
+      return legacy ? { guest: JSON.parse(legacy) } : {};
+    } catch {
+      return {};
+    }
   });
 
-  const [ecoActions, setEcoActions] = useState(() => {
-    const saved = localStorage.getItem('eco_actions');
-    return saved ? JSON.parse(saved) : INITIAL_ACTIONS;
+  const [ecoActionsMap, setEcoActionsMap] = useState(() => {
+    try {
+      const saved = localStorage.getItem('eco_actions_map');
+      if (saved) return JSON.parse(saved);
+      const legacy = localStorage.getItem('eco_actions');
+      return legacy ? { guest: JSON.parse(legacy) } : {};
+    } catch {
+      return {};
+    }
   });
+
+  const campaigns = useMemo(() => {
+    return campaignsMap[currentUserId] || campaignsMap.guest || INITIAL_CAMPAIGNS;
+  }, [campaignsMap, currentUserId]);
+
+  const challenges = useMemo(() => {
+    return challengesMap[currentUserId] || challengesMap.guest || INITIAL_CHALLENGES;
+  }, [challengesMap, currentUserId]);
+
+  const ecoActions = useMemo(() => {
+    return ecoActionsMap[currentUserId] || ecoActionsMap.guest || INITIAL_ACTIONS;
+  }, [ecoActionsMap, currentUserId]);
+
+  const setCampaigns = useCallback((updater) => {
+    setCampaignsMap(prev => {
+      const currentList = prev[currentUserId] || prev.guest || INITIAL_CAMPAIGNS;
+      const nextList = typeof updater === 'function' ? updater(currentList) : updater;
+      const nextMap = { ...prev, [currentUserId]: nextList };
+      try {
+        localStorage.setItem('eco_campaigns_map', JSON.stringify(nextMap));
+      } catch (e) {
+        console.warn('Could not persist campaigns map to localStorage', e);
+      }
+      return nextMap;
+    });
+  }, [currentUserId]);
+
+  const setChallenges = useCallback((updater) => {
+    setChallengesMap(prev => {
+      const currentList = prev[currentUserId] || prev.guest || INITIAL_CHALLENGES;
+      const nextList = typeof updater === 'function' ? updater(currentList) : updater;
+      const nextMap = { ...prev, [currentUserId]: nextList };
+      try {
+        localStorage.setItem('eco_challenges_map', JSON.stringify(nextMap));
+      } catch (e) {
+        console.warn('Could not persist challenges map to localStorage', e);
+      }
+      return nextMap;
+    });
+  }, [currentUserId]);
+
+  const setEcoActions = useCallback((updater) => {
+    setEcoActionsMap(prev => {
+      const currentList = prev[currentUserId] || prev.guest || INITIAL_ACTIONS;
+      const nextList = typeof updater === 'function' ? updater(currentList) : updater;
+      const nextMap = { ...prev, [currentUserId]: nextList };
+      try {
+        localStorage.setItem('eco_actions_map', JSON.stringify(nextMap));
+      } catch (e) {
+        console.warn('Could not persist eco actions map to localStorage', e);
+      }
+      return nextMap;
+    });
+  }, [currentUserId]);
 
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('eco_theme');
-    return saved || 'light';
+    try {
+      const saved = localStorage.getItem('eco_theme');
+      return saved || 'light';
+    } catch {
+      return 'light';
+    }
   });
 
   const [notifications, setNotifications] = useState([]);
   const [isActionModalOpen, setActionModalOpen] = useState(false);
   const [isReportModalOpen, setReportModalOpen] = useState(false);
 
-  // Persist state for offline/demo items (campaigns, challenges, actions, theme)
   useEffect(() => {
-    localStorage.setItem('eco_campaigns', JSON.stringify(campaigns));
-  }, [campaigns]);
-
-  useEffect(() => {
-    localStorage.setItem('eco_challenges', JSON.stringify(challenges));
-  }, [challenges]);
-
-  useEffect(() => {
-    localStorage.setItem('eco_actions', JSON.stringify(ecoActions));
-  }, [ecoActions]);
-
-  useEffect(() => {
-    localStorage.setItem('eco_theme', theme);
+    try {
+      localStorage.setItem('eco_theme', theme);
+    } catch (e) {
+      console.warn('Could not persist theme to localStorage', e);
+    }
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
@@ -1125,7 +1223,12 @@ export function AppProvider({ children }) {
     }
   };
 
-  const joinCampaign = (campaignId) => {
+  const joinCampaign = async (campaignId) => {
+    if (!activeUser && !isDemoMode) {
+      addNotification('Please sign in to join campaigns.');
+      return;
+    }
+
     setCampaigns(prev => prev.map(c => {
       if (c.id === campaignId && !c.isJoined) {
         addNotification(`You joined ${c.title}!`);
@@ -1133,34 +1236,151 @@ export function AppProvider({ children }) {
       }
       return c;
     }));
+
+    if (isSupabaseConfigured && supabase && activeUser) {
+      try {
+        await supabase
+          .from('campaign_participants')
+          .insert({
+            campaign_id: campaignId,
+            user_id: activeUser.id,
+          });
+      } catch (err) {
+        console.warn('Could not persist campaign_participant to database:', err);
+      }
+    }
   };
 
   const completeChallenge = (challengeId) => {
-    setChallenges(prev => prev.map(c => {
-      if (c.id === challengeId && !c.isCompleted) {
-        addNotification(`Challenge completed: ${c.title}!`);
-        return { ...c, isCompleted: true, progress: c.target };
-      }
-      return c;
-    }));
+    let pointsAwarded = 0;
+    let challengeTitle = '';
+
+    setChallenges(prev => {
+      const targetChallenge = prev.find(c => c.id === challengeId);
+      if (!targetChallenge || targetChallenge.isCompleted) return prev;
+
+      pointsAwarded = targetChallenge.ecoPoints || targetChallenge.points || 50;
+      challengeTitle = targetChallenge.title;
+
+      return prev.map(c => 
+        c.id === challengeId 
+          ? { ...c, isCompleted: true, progress: c.target }
+          : c
+      );
+    });
+
+    if (pointsAwarded > 0) {
+      addBonusPoints(pointsAwarded);
+      addNotification(`Challenge completed: ${challengeTitle}! (+${pointsAwarded} pts)`);
+    }
   };
 
-  const recordAction = (action) => {
-    if (!activeUser) {
+  const recordAction = async (action) => {
+    if (!activeUser && !isDemoMode) {
       addNotification('Please sign in to record eco actions.');
       setActionModalOpen(false);
-      return;
+      return { error: new Error('Please sign in to record eco actions.') };
     }
+
+    const points = action.points || 15;
+    addBonusPoints(points);
 
     const newAction = {
       id: Date.now().toString(),
       actionId: action.id,
+      title: action.title,
+      points,
       date: new Date().toISOString(),
     };
     setEcoActions(prev => [newAction, ...prev]);
-    addNotification(`Awesome! You recorded: ${action.title} (+${action.points} pts)`);
+
+    let dbSuccess = false;
+    let dbError = null;
+
+    // Persist to Supabase eco_actions table if available
+    if (isSupabaseConfigured && supabase && activeUser?.id) {
+      try {
+        const { error } = await supabase
+          .from('eco_actions')
+          .insert({
+            user_id: activeUser.id,
+            action_type: action.title || action.id,
+            points_earned: points,
+          });
+
+        if (error) {
+          dbError = error;
+          console.warn('Eco-action could not be saved to Supabase (saved locally):', error.message);
+        } else {
+          dbSuccess = true;
+        }
+      } catch (err) {
+        dbError = err;
+        console.warn('Exception recording eco-action to Supabase:', err);
+      }
+    }
+
+    if (dbSuccess) {
+      addNotification(`Awesome! You recorded: ${action.title} (+${points} pts synced)`);
+    } else if (dbError) {
+      addNotification(`Recorded locally: ${action.title} (+${points} pts). Note: offline/unverified database state.`);
+    } else {
+      addNotification(`Awesome! You recorded: ${action.title} (+${points} pts)`);
+    }
+
     setActionModalOpen(false);
+    return { success: true, dbSuccess, error: dbError };
   };
+
+  // Report an environmental issue (with optional photo and Supabase persistence)
+  const reportIssue = async ({ category, description, location, imageFile }) => {
+    if (!activeUser && !isDemoMode) {
+      const err = new Error('Please sign in to report an environmental issue.');
+      addNotification('Please sign in to report an environmental issue.');
+      throw err;
+    }
+
+    let finalImageUrl = null;
+    if (imageFile) {
+      try {
+        finalImageUrl = await uploadPostImage(imageFile);
+      } catch (err) {
+        console.warn('Failed to upload issue image:', err);
+        throw new Error(err.message || 'Failed to upload photo for the issue report.');
+      }
+    }
+
+    if (isSupabaseConfigured && supabase && activeUser?.id) {
+      const { data, error } = await supabase
+        .from('issues')
+        .insert({
+          reporter_id: activeUser.id,
+          category: category || 'General',
+          description: `${description}${location ? ` (Location: ${location})` : ''}`,
+          image_url: finalImageUrl,
+          status: 'Submitted',
+        })
+        .select()
+        .single();
+
+      if (error) {
+        const friendlyMsg = getIssueErrorMessage(error);
+        console.error('Supabase issues insert error:', error);
+        throw new Error(friendlyMsg);
+      }
+
+      addNotification('Environmental issue reported to Supabase successfully. Thank you!');
+      return { success: true, data };
+    } else {
+      // Demo Mode or unconfigured backend fallback
+      addNotification('Environmental issue recorded (Demo Mode - local preview only).');
+      return { success: true, isDemo: true };
+    }
+  };
+
+  // Search and Category Filter States
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
 
   // Derive reactive posts with correct isSaved and isLiked state for the current user
   const postsWithInteractions = useMemo(() => {
@@ -1171,16 +1391,45 @@ export function AppProvider({ children }) {
     }));
   }, [posts, savedPostIds, likedPostIds]);
 
+  // Derive reactive saved posts with interactions
+  const savedPostsWithInteractions = useMemo(() => {
+    return savedPosts.map(p => ({
+      ...p,
+      isSaved: savedPostIds.has(p.id),
+      isLiked: likedPostIds.has(p.id),
+    }));
+  }, [savedPosts, savedPostIds, likedPostIds]);
+
+  // Derive search/category filtered posts
+  const filteredPosts = useMemo(() => {
+    return postsWithInteractions.filter(post => {
+      const matchesCategory = selectedCategory === 'All' || !selectedCategory || 
+        post.category?.toLowerCase() === selectedCategory.toLowerCase();
+
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return matchesCategory;
+
+      const matchesSearch = 
+        post.content?.toLowerCase().includes(q) ||
+        post.category?.toLowerCase().includes(q) ||
+        post.author?.name?.toLowerCase().includes(q) ||
+        post.author?.username?.toLowerCase().includes(q);
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [postsWithInteractions, selectedCategory, searchQuery]);
+
   const value = {
     user: activeUser,
     isAuthenticated,
     posts: postsWithInteractions,
+    filteredPosts,
     postsLoading,
     postsError,
     isDemoMode,
     refreshPosts: fetchPosts,
     uploadPostImage,
-    savedPosts,
+    savedPosts: savedPostsWithInteractions,
     savedPostsLoading,
     savedPostsError,
     savedPostIds,
@@ -1206,6 +1455,14 @@ export function AppProvider({ children }) {
     joinCampaign,
     completeChallenge,
     recordAction,
+    reportIssue,
+    searchQuery,
+    setSearchQuery,
+    selectedCategory,
+    setSelectedCategory,
+    bonusPoints,
+    addBonusPoints,
+    ecoPoints: activeUser ? activeUser.ecoPoints : bonusPoints,
     addNotification
   };
 

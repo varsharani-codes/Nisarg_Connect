@@ -13,17 +13,24 @@ const ICONS = {
 export const EcoActionModal = () => {
   const { isActionModalOpen, setActionModalOpen, recordAction } = useAppContext();
   const [selectedActionId, setSelectedActionId] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleClose = () => {
+    if (isSubmitting) return;
     setActionModalOpen(false);
     setTimeout(() => setSelectedActionId(null), 200);
   };
 
-  const handleRecord = () => {
+  const handleRecord = async () => {
     const action = ACTION_TYPES.find(a => a.id === selectedActionId);
-    if (action) {
-      recordAction(action);
-      setTimeout(() => setSelectedActionId(null), 200);
+    if (action && !isSubmitting) {
+      setIsSubmitting(true);
+      try {
+        await recordAction(action);
+      } finally {
+        setIsSubmitting(false);
+        setTimeout(() => setSelectedActionId(null), 200);
+      }
     }
   };
 
@@ -69,11 +76,11 @@ export const EcoActionModal = () => {
         </Button>
         <Button 
           variant="primary" 
-          disabled={!selectedActionId}
+          disabled={!selectedActionId || isSubmitting}
           onClick={handleRecord}
           className="bg-gradient-to-r from-eco-500 to-eco-600 hover:from-eco-600 hover:to-eco-700 shadow-md shadow-eco-500/20 px-6"
         >
-          Record Action
+          {isSubmitting ? 'Recording...' : 'Record Action'}
         </Button>
       </div>
     </Modal>

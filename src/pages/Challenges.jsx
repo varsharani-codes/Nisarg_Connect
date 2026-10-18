@@ -3,7 +3,7 @@ import { useAppContext } from '../context/AppContext';
 import { ChallengeCard } from '../components/challenges/ChallengeCard';
 
 export const Challenges = () => {
-  const { challenges, user } = useAppContext();
+  const { challenges, ecoPoints } = useAppContext();
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
@@ -22,7 +22,7 @@ export const Challenges = () => {
           </div>
           <div>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider">Your Points</p>
-            <p className="text-xl font-bold text-slate-900 dark:text-white leading-none mt-0.5">{user?.ecoPoints ?? 0}</p>
+            <p className="text-xl font-bold text-slate-900 dark:text-white leading-none mt-0.5">{ecoPoints ?? 0}</p>
           </div>
         </div>
       </div>

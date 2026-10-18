@@ -194,3 +194,37 @@ export function getCommentErrorMessage(error, defaultMessage = 'Failed to proces
   return error.message || defaultMessage;
 }
 
+export function getIssueErrorMessage(error, defaultMessage = 'Failed to report environmental issue.') {
+  if (!error) return '';
+
+  const message = String(error.message || '').toLowerCase();
+  const code = String(error.code || '').toLowerCase();
+
+  if (
+    code === '42p01' || 
+    code === 'pgrst205' || 
+    (message.includes('relation') && message.includes('does not exist')) ||
+    message.includes('could not find the table')
+  ) {
+    return 'Database table "issues" not found. Please run the schema migration in your Supabase SQL Editor.';
+  }
+
+  if (message.includes('row-level security') || message.includes('policy') || message.includes('permission denied')) {
+    return 'Permission denied by Supabase security policies. You must be signed in to submit an issue report.';
+  }
+
+  if (message.includes('bucket not found') || message.includes('bucket_not_found') || error.statusCode === '404') {
+    return "Storage bucket not found. Please ensure a public 'posts' or 'images' storage bucket exists in Supabase.";
+  }
+
+  if (message.includes('payload too large') || message.includes('entity too large') || message.includes('exceeded')) {
+    return 'The attached photo is too large. Photos must be 10 MB or smaller.';
+  }
+
+  if (message.includes('networkerror') || message.includes('failed to fetch')) {
+    return 'Network connection error. Please check your internet connection and try again.';
+  }
+
+  return error.message || defaultMessage;
+}
+

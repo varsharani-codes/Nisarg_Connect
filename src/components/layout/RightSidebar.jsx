@@ -3,8 +3,10 @@ import { Avatar } from '../ui/Avatar';
 import { LEADERBOARD_DATA, INITIAL_CAMPAIGNS } from '../../data/mockData';
 import { TrendingUp, Award, Leaf } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAppContext } from '../../context/AppContext';
 
 export const RightSidebar = () => {
+  const { addNotification } = useAppContext();
   const trendingCampaigns = INITIAL_CAMPAIGNS.slice(0, 2);
 
   return (
@@ -84,11 +86,29 @@ export const RightSidebar = () => {
         <p className="font-medium text-slate-500 dark:text-slate-400">NisargConnect — Connect. Care. Create Change.</p>
         <p className="mt-0.5">Built for environmental awareness & collective action.</p>
         <div className="flex justify-center gap-3 mt-2 text-slate-400 dark:text-slate-500">
-          <a href="#" className="hover:text-eco-600 dark:hover:text-eco-400 transition-colors">Privacy</a>
+          <button 
+            type="button" 
+            onClick={() => addNotification('Privacy: NisargConnect respects your privacy and stores only essential preferences.')} 
+            className="hover:text-eco-600 dark:hover:text-eco-400 transition-colors cursor-pointer"
+          >
+            Privacy
+          </button>
           <span>•</span>
-          <a href="#" className="hover:text-eco-600 dark:hover:text-eco-400 transition-colors">Terms</a>
+          <button 
+            type="button" 
+            onClick={() => addNotification('Terms: NisargConnect is dedicated to community collaboration for a greener tomorrow.')} 
+            className="hover:text-eco-600 dark:hover:text-eco-400 transition-colors cursor-pointer"
+          >
+            Terms
+          </button>
           <span>•</span>
-          <a href="#" className="hover:text-eco-600 dark:hover:text-eco-400 transition-colors">Cookies</a>
+          <button 
+            type="button" 
+            onClick={() => addNotification('Cookies: Used exclusively for theme and language preference retention.')} 
+            className="hover:text-eco-600 dark:hover:text-eco-400 transition-colors cursor-pointer"
+          >
+            Cookies
+          </button>
         </div>
       </div>
     </aside>

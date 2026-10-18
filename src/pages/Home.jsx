@@ -11,12 +11,42 @@ import { Card } from '../components/ui/Card';
 import { useTranslation } from 'react-i18next';
 
 export const Home = () => {
-  const { posts, postsLoading, postsError, isDemoMode, refreshPosts } = useAppContext();
+  const { 
+    posts, 
+    filteredPosts, 
+    postsLoading, 
+    postsError, 
+    isDemoMode, 
+    refreshPosts,
+    selectedCategory,
+    setSelectedCategory,
+    searchQuery,
+    setSearchQuery
+  } = useAppContext();
   const createPostRef = useRef(null);
   const { t } = useTranslation();
 
+  const categories = [
+    'All',
+    'General',
+    'Climate Change',
+    'Plastic Pollution',
+    'Deforestation',
+    'Water Conservation',
+    'Renewable Energy',
+    'Wildlife Protection'
+  ];
+
   const handleShareClick = () => {
     createPostRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const hasActiveFilter = Boolean((selectedCategory && selectedCategory !== 'All') || searchQuery.trim());
+  const displayPosts = filteredPosts || posts;
+
+  const handleClearFilters = () => {
+    setSelectedCategory('All');
+    setSearchQuery('');
   };
 
   return (
@@ -54,6 +84,54 @@ export const Home = () => {
             <span className="hidden sm:inline">Refresh</span>
           </Button>
         </div>
+
+        {/* Category Filter Chips */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-4 no-scrollbar">
+          {categories.map(cat => {
+            const isSelected = selectedCategory === cat || (cat === 'All' && !selectedCategory);
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                  isSelected
+                    ? 'bg-eco-600 text-white shadow-xs'
+                    : 'bg-[#f4f5f1] dark:bg-[#142018] text-slate-600 dark:text-slate-300 hover:bg-eco-50 dark:hover:bg-eco-950/40 border border-[#e2e6de] dark:border-[#223528]'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Filter Pill */}
+        {hasActiveFilter && (
+          <div className="mb-4 flex items-center justify-between p-2.5 px-3.5 rounded-xl bg-eco-50/80 dark:bg-eco-950/30 border border-eco-200/80 dark:border-eco-900/50 text-xs text-eco-900 dark:text-eco-200">
+            <div className="flex items-center gap-2 truncate">
+              <span>Showing:</span>
+              {selectedCategory && selectedCategory !== 'All' && (
+                <span className="font-semibold bg-white dark:bg-eco-900 px-2 py-0.5 rounded-md border border-eco-200 dark:border-eco-800">
+                  {selectedCategory}
+                </span>
+              )}
+              {searchQuery && (
+                <span className="truncate">
+                  matching &ldquo;<span className="font-semibold">{searchQuery}</span>&rdquo;
+                </span>
+              )}
+              <span className="text-slate-400">({displayPosts.length} posts)</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="text-eco-700 dark:text-eco-300 font-semibold hover:underline ml-2 shrink-0 cursor-pointer"
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
         
         <div ref={createPostRef}>
           <CreatePost />
@@ -81,7 +159,7 @@ export const Home = () => {
         
         <div className="space-y-0 mt-2">
           {/* Loading Skeletons */}
-          {postsLoading && posts.length === 0 && (
+          {postsLoading && displayPosts.length === 0 && (
             <div className="space-y-6">
               {[1, 2].map((i) => (
                 <Card key={i} className="p-6 animate-pulse space-y-4">
@@ -103,22 +181,29 @@ export const Home = () => {
           )}
 
           {/* Real Community Posts */}
-          {posts.map(post => (
+          {displayPosts.map(post => (
             <PostCard key={post.id} post={post} />
           ))}
 
           {/* Empty Feed State */}
-          {!postsLoading && posts.length === 0 && !postsError && (
+          {!postsLoading && displayPosts.length === 0 && !postsError && (
             <Card className="text-center py-16 px-6">
               <div className="w-14 h-14 bg-eco-100 dark:bg-eco-900/40 rounded-full flex items-center justify-center mx-auto mb-3 text-eco-600 dark:text-eco-400">
                 <MessageSquare className="w-7 h-7" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
-                {t('home.no_posts', 'No posts yet')}
+                {hasActiveFilter ? 'No matching posts found' : t('home.no_posts', 'No posts yet')}
               </h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                Be the first to share an environmental initiative, cleanup effort, or eco tip with the NisargConnect community!
+              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
+                {hasActiveFilter 
+                  ? 'Try selecting a different category or clearing your search query.'
+                  : 'Be the first to share an environmental initiative, cleanup effort, or eco tip with the NisargConnect community!'}
               </p>
+              {hasActiveFilter && (
+                <Button size="sm" variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              )}
             </Card>
           )}
         </div>

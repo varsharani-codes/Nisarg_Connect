@@ -1,14 +1,40 @@
 import { ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Card } from '../ui/Card';
 import { useAppContext } from '../../context/AppContext';
 
 export const TopicCard = ({ topic }) => {
-  const { addNotification } = useAppContext();
+  const { setSelectedCategory, setSearchQuery } = useAppContext();
+  const navigate = useNavigate();
+
+  const handleTopicClick = () => {
+    const name = topic.name;
+    let mappedCategory = 'General';
+    if (name.includes('Tree') || name.includes('वृक्ष')) mappedCategory = 'Deforestation';
+    else if (name.includes('Water') || name.includes('जल')) mappedCategory = 'Water Conservation';
+    else if (name.includes('Waste') || name.includes('कचरा')) mappedCategory = 'Plastic Pollution';
+    else if (name.includes('Climate') || name.includes('हवामान')) mappedCategory = 'Climate Change';
+    else if (name.includes('Sustainable') || name.includes('शाश्वत')) mappedCategory = 'Renewable Energy';
+    else if (name.includes('Wildlife') || name.includes('वन्यजीव')) mappedCategory = 'Wildlife Protection';
+
+    setSelectedCategory(mappedCategory);
+    setSearchQuery('');
+    navigate('/');
+  };
 
   return (
     <Card 
-      className="overflow-hidden group cursor-pointer p-0 md:p-0 relative h-48 border-0"
-      onClick={() => addNotification(`Exploring ${topic.name}... (Demo)`)}
+      className="overflow-hidden group cursor-pointer p-0 md:p-0 relative h-48 border-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-eco-500"
+      onClick={handleTopicClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleTopicClick();
+        }
+      }}
+      tabIndex={0}
+      role="button"
+      aria-label={`Explore topic ${topic.name}`}
     >
       <img src={topic.image} alt={topic.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent"></div>
