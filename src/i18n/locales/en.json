@@ -1,0 +1,23 @@
+{
+  "nav": {
+    "search": "Search topics, campaigns, users..."
+  },
+  "sidebar": {
+    "home": "Home",
+    "explore": "Explore",
+    "campaigns": "Campaigns",
+    "challenges": "Challenges",
+    "impact": "Impact",
+    "saved_posts": "Saved Posts",
+    "profile": "Profile",
+    "record_action": "Record Action",
+    "report_issue": "Report Issue",
+    "impact_title": "Your Impact Matters",
+    "impact_desc": "Every small action contributes to a greener planet.",
+    "view_stats": "View My Stats"
+  },
+  "home": {
+    "community_feed": "Community Feed",
+    "no_posts": "No posts yet. Be the first to share something!"
+  }
+}

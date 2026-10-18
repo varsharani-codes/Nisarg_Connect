@@ -1,0 +1,109 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* Nature-inspired Eco Forest Palette */
+  --color-eco-50: #f2f8f4;
+  --color-eco-100: #e2efe6;
+  --color-eco-200: #c5ded0;
+  --color-eco-300: #9bc6ad;
+  --color-eco-400: #6ba884;
+  --color-eco-500: #3d8c5e;
+  --color-eco-600: #206d40;
+  --color-eco-700: #175431;
+  --color-eco-800: #114025;
+  --color-eco-900: #0c2b19;
+  --color-eco-950: #06170d;
+
+  /* Warm Earthy Clay & Amber Accents */
+  --color-earth-50: #fdf9f4;
+  --color-earth-100: #f8eee0;
+  --color-earth-200: #efdac0;
+  --color-earth-300: #dfbe97;
+  --color-earth-400: #c89968;
+  --color-earth-500: #ad7845;
+  --color-earth-600: #915e34;
+  --color-earth-700: #734728;
+  --color-earth-800: #58351f;
+  --color-earth-900: #392215;
+
+  /* Warm Canvas & Surface Tones */
+  --color-ivory-50: #fbfbfa;
+  --color-ivory-100: #f5f5f2;
+  --color-ivory-200: #eaeae3;
+
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+/* Base Focus & Accessibility */
+:focus-visible {
+  outline: 2px solid var(--color-eco-600);
+  outline-offset: 2px;
+}
+
+/* Custom Nature-inspired Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #cbd5cb;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #9cb3a0;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: #223528;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: #314d3a;
+}
+
+/* Decorative Keyframe Animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-16px) rotate(3deg); }
+}
+
+@keyframes float-delayed {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-16px) rotate(-3deg); }
+}
+
+@keyframes blob {
+  0% { transform: translate(0px, 0px) scale(1); }
+  33% { transform: translate(25px, -35px) scale(1.06); }
+  66% { transform: translate(-18px, 18px) scale(0.94); }
+  100% { transform: translate(0px, 0px) scale(1); }
+}
+
+.animate-float {
+  animation: float 8s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-delayed 12s ease-in-out infinite;
+}
+
+.animate-blob {
+  animation: blob 16s ease-in-out infinite;
+}
+
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
