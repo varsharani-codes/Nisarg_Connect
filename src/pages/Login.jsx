@@ -125,7 +125,7 @@ export const Login = () => {
 
         {!isConfigured && <AuthBanner />}
 
-        <Card className="p-6 sm:p-8 shadow-xl">
+        <Card className="p-6 sm:p-8 rounded-3xl border border-[#e2e6de] dark:border-[#223528] bg-white dark:bg-[#121c16] shadow-xs">
           {errorMsg && (
             <div
               className={`mb-5 p-4 rounded-xl border text-sm ${

@@ -168,7 +168,7 @@ const EditProfileForm = ({ currentProfile, onClose }) => {
       )}
 
       {/* Avatar Section */}
-      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 space-y-3">
+      <div className="p-4 rounded-2xl bg-[#f8faf7] dark:bg-[#152219] border border-[#e4e7df] dark:border-[#223528] space-y-3">
         <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200">
           Profile Photo
         </label>
@@ -237,14 +237,14 @@ const EditProfileForm = ({ currentProfile, onClose }) => {
                 value={avatarUrl}
                 onChange={(e) => setAvatarUrl(e.target.value)}
                 placeholder="https://example.com/avatar.jpg"
-                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500"
+                className="w-full pl-9 pr-3 py-1.5 text-xs border border-[#e4e7df] dark:border-[#223528] rounded-lg bg-white dark:bg-[#121c16] text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500"
               />
             </div>
           </div>
         )}
 
         {/* Quick Style Presets */}
-        <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800">
+        <div className="pt-2 border-t border-[#e4e7df] dark:border-[#223528]">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-2">
             <Sparkles className="w-3 h-3 text-eco-600 dark:text-eco-400" />
             <span>Or pick a vibrant color theme:</span>
@@ -279,7 +279,7 @@ const EditProfileForm = ({ currentProfile, onClose }) => {
             required
             maxLength={100}
             disabled={loading}
-            className="w-full pl-10 pr-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm disabled:opacity-60"
+            className="w-full pl-10 pr-3.5 py-2.5 border border-[#e4e7df] dark:border-[#223528] rounded-xl bg-white dark:bg-[#121c16] text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm disabled:opacity-60"
           />
         </div>
       </div>
@@ -303,7 +303,7 @@ const EditProfileForm = ({ currentProfile, onClose }) => {
             minLength={3}
             maxLength={30}
             disabled={loading}
-            className="w-full pl-10 pr-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm disabled:opacity-60"
+            className="w-full pl-10 pr-3.5 py-2.5 border border-[#e4e7df] dark:border-[#223528] rounded-xl bg-white dark:bg-[#121c16] text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm disabled:opacity-60"
           />
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -311,7 +311,7 @@ const EditProfileForm = ({ currentProfile, onClose }) => {
         </p>
       </div>
 
-      {/* City / Location */}
+      {/* City / Region */}
       <div>
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
           City / Region
@@ -325,7 +325,7 @@ const EditProfileForm = ({ currentProfile, onClose }) => {
             placeholder="e.g. Pune, Maharashtra"
             maxLength={100}
             disabled={loading}
-            className="w-full pl-10 pr-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm disabled:opacity-60"
+            className="w-full pl-10 pr-3.5 py-2.5 border border-[#e4e7df] dark:border-[#223528] rounded-xl bg-white dark:bg-[#121c16] text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm disabled:opacity-60"
           />
         </div>
       </div>
@@ -346,13 +346,13 @@ const EditProfileForm = ({ currentProfile, onClose }) => {
             placeholder="Tell the community about your environmental activities, interests, and eco initiatives..."
             rows={3}
             disabled={loading}
-            className="w-full pl-10 pr-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm resize-none disabled:opacity-60"
+            className="w-full pl-10 pr-3.5 py-2.5 border border-[#e4e7df] dark:border-[#223528] rounded-xl bg-white dark:bg-[#121c16] text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm resize-none disabled:opacity-60"
           />
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+      <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#eef0eb] dark:border-[#1d2d22]">
         <Button 
           type="button" 
           variant="ghost" 

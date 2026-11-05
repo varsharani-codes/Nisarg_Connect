@@ -340,10 +340,10 @@ export function AuthProvider({ children }) {
           uploadRes.error.error === 'Bucket not found';
 
         if (isNotFound) {
-          const fallbackPath = `avatars/${filePath}`;
+          // Use standard user-scoped path ${user.id}/${fileName} so (storage.foldername(name))[1] matches auth.uid()
           const fallbackRes = await supabase.storage
             .from('images')
-            .upload(fallbackPath, file, {
+            .upload(filePath, file, {
               cacheControl: '3600',
               upsert: true,
             });
@@ -361,13 +361,12 @@ export function AuthProvider({ children }) {
       }
 
       // Generate public URL
-      const finalStoragePath = activeBucket === 'images' ? `avatars/${filePath}` : filePath;
       const { data: publicUrlData } = supabase.storage
         .from(activeBucket)
-        .getPublicUrl(finalStoragePath);
+        .getPublicUrl(filePath);
 
       const publicUrl = publicUrlData?.publicUrl;
-      return { data: { publicUrl, path: finalStoragePath }, error: null };
+      return { data: { publicUrl, path: filePath }, error: null };
     } catch (err) {
       const formattedMsg = getProfileErrorMessage(err, 'An unexpected error occurred during avatar upload.');
       return { data: null, error: new Error(formattedMsg) };

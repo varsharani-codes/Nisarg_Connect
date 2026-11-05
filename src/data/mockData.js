@@ -81,3 +81,82 @@ export const LEADERBOARD_DATA = [
   
 export const ACTION_TYPES = [ { id: 'a1', title: 'Planted a tree', points: 50, icon: 'TreePine', type: 'tree' }, { id: 'a2', title: 'Used public transport', points: 20, icon: 'Bus', type: 'co2' }, { id: 'a3', title: 'Avoided single-use plastic', points: 15, icon: 'Ban', type: 'plastic' }, { id: 'a4', title: 'Saved water', points: 10, icon: 'Droplets', type: 'water' }, { id: 'a5', title: 'Recycled waste', points: 25, icon: 'Recycle', type: 'plastic' }, { id: 'a6', title: 'Cleaned a public area', points: 40, icon: 'Trash2', type: 'action' } ];  
 export const INITIAL_ACTIONS = [ { id: 'ea1', actionId: 'a3', date: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString() }, { id: 'ea2', actionId: 'a1', date: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString() } ];
+
+export const INITIAL_ISSUES = [
+  {
+    id: 'iss-1',
+    category: 'Air Pollution',
+    description: 'Noticeable industrial smoke and dry leaf burning near Bhosari buffer road in the evening hours.',
+    location: 'Bhosari Industrial Belt, PCMC',
+    neighborhood: 'pcmc-bhosari',
+    location_lat: 18.627,
+    location_lng: 73.847,
+    status: 'Under Review',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
+    reporter_name: 'Prakash S.',
+    image_url: 'https://images.unsplash.com/photo-1611273426858-450d8e3c9fce?w=600&q=80',
+    verificationCount: 7,
+    isLocalSeed: true
+  },
+  {
+    id: 'iss-2',
+    category: 'Garbage Dump',
+    description: 'Uncollected single-use plastics and packaging bags accumulating next to the IT Park storm drain.',
+    location: 'Hinjewadi Phase 1, Pune',
+    neighborhood: 'pune-hinjewadi',
+    location_lat: 18.591,
+    location_lng: 73.738,
+    status: 'Submitted',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(),
+    reporter_name: 'Sneha P.',
+    image_url: 'https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=600&q=80',
+    verificationCount: 4,
+    isLocalSeed: true
+  },
+  {
+    id: 'iss-3',
+    category: 'Water Pollution',
+    description: 'Froth and grey runoff detected along the Pavana River stretch near the pedestrian bridge.',
+    location: 'Pimpri Colony, PCMC',
+    neighborhood: 'pcmc-central',
+    location_lat: 18.629,
+    location_lng: 73.801,
+    status: 'Under Review',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 36).toISOString(),
+    reporter_name: 'Ajit K.',
+    image_url: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=600&q=80',
+    verificationCount: 12,
+    isLocalSeed: true
+  },
+  {
+    id: 'iss-4',
+    category: 'Tree Cutting',
+    description: 'Unauthorized clearing of road-verge acacia and neem trees near residential avenue.',
+    location: 'Nigdi Pradhikaran, PCMC',
+    neighborhood: 'pcmc-nigdi',
+    location_lat: 18.652,
+    location_lng: 73.771,
+    status: 'Resolved',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(),
+    reporter_name: 'Anand D.',
+    image_url: null,
+    verificationCount: 19,
+    isLocalSeed: true
+  },
+  {
+    id: 'iss-5',
+    category: 'Air Pollution',
+    description: 'Heavy diesel exhaust and particulate dust buildup at the flyover bottleneck during rush hour.',
+    location: 'Shivajinagar Bus Stand Junction, Pune',
+    neighborhood: 'pune-shivajinagar',
+    location_lat: 18.531,
+    location_lng: 73.855,
+    status: 'Submitted',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
+    reporter_name: 'Ritu M.',
+    image_url: null,
+    verificationCount: 3,
+    isLocalSeed: true
+  }
+];
+

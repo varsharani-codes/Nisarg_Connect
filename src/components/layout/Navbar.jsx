@@ -9,7 +9,7 @@ import { Logo } from '../ui/Logo';
 import { LanguageSelector } from '../ui/LanguageSelector';
 import { useTranslation } from 'react-i18next';
 
-export const Navbar = ({ onMenuClick }) => {
+export const Navbar = ({ onMenuClick, isDrawerOpen }) => {
   const { 
     user, 
     theme, 
@@ -98,7 +98,15 @@ export const Navbar = ({ onMenuClick }) => {
         
         {/* Mobile Menu & Logo */}
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={onMenuClick}>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="lg:hidden" 
+            onClick={onMenuClick}
+            aria-label={isDrawerOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={Boolean(isDrawerOpen)}
+            aria-controls="mobile-navigation-drawer"
+          >
             <Menu className="w-5 h-5" />
           </Button>
           <Logo />
@@ -144,7 +152,7 @@ export const Navbar = ({ onMenuClick }) => {
           </Button>
 
           <LanguageSelector />
-          <Button variant="ghost" size="icon" onClick={toggleTheme}>
+          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
             {theme === 'dark' ? <Sun className="w-5 h-5 text-amber-500" /> : <Moon className="w-5 h-5 text-slate-600" />}
           </Button>
           

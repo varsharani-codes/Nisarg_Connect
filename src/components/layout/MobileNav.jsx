@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Compass, Target, User, Plus, AlertTriangle } from 'lucide-react';
+import { Home, Activity, Target, User, Plus, AlertTriangle } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useAppContext } from '../../context/AppContext';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ export const MobileNav = () => {
 
   const mobileNavItems = [
     { icon: Home, label: t('sidebar.home', 'Home'), path: '/' },
-    { icon: Compass, label: t('sidebar.explore', 'Explore'), path: '/explore' },
+    { icon: Activity, label: t('sidebar.pulse', 'Pulse'), path: '/pulse', isPulse: true },
     { icon: Target, label: t('sidebar.campaigns', 'Campaigns'), path: '/campaigns' },
     { icon: User, label: t('sidebar.profile', 'Profile'), path: '/profile' },
     { icon: AlertTriangle, label: t('sidebar.report_issue', 'Report'), action: 'report' },
@@ -32,7 +32,12 @@ export const MobileNav = () => {
               )
             }
           >
-            <item.icon className="w-5 h-5" />
+            <div className="relative">
+              <item.icon className="w-5 h-5" />
+              {item.isPulse && (
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              )}
+            </div>
             <span className="text-[10px] font-medium">{item.label}</span>
           </NavLink>
         ))}

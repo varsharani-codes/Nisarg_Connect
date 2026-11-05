@@ -76,7 +76,7 @@ export const ResetPassword = () => {
           </p>
         </div>
 
-        <Card className="p-6 sm:p-8 shadow-xl">
+        <Card className="p-6 sm:p-8 rounded-3xl border border-[#e2e6de] dark:border-[#223528] bg-white dark:bg-[#121c16] shadow-xs">
           {isSuccess ? (
             <div className="text-center py-4">
               <div className="w-14 h-14 bg-eco-100 dark:bg-eco-900/50 rounded-full flex items-center justify-center mx-auto mb-4">

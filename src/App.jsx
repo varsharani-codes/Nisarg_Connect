@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { Home } from './pages/Home';
+import { Pulse } from './pages/Pulse';
 import { Explore } from './pages/Explore';
 import { Campaigns } from './pages/Campaigns';
 import { Challenges } from './pages/Challenges';
@@ -39,12 +40,15 @@ function App() {
       <Routes>
         <Route path="/" element={<AppLayout />}>
           <Route index element={<Home />} />
+          <Route path="post/:postId" element={<Home />} />
+          <Route path="pulse" element={<Pulse />} />
           <Route path="explore" element={<Explore />} />
           <Route path="campaigns" element={<Campaigns />} />
           <Route path="challenges" element={<Challenges />} />
           <Route path="impact" element={<Impact />} />
           <Route path="saved" element={<SavedPosts />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="profile/:id" element={<Profile />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="forgot-password" element={<ForgotPassword />} />

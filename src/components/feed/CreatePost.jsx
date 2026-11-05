@@ -97,7 +97,7 @@ export const CreatePost = () => {
 
   if (!user) {
     return (
-      <Card className="mb-8 p-5 bg-gradient-to-r from-eco-50/60 to-earth-50/60 dark:from-slate-900/90 dark:to-slate-900/90 border border-eco-100 dark:border-slate-800">
+      <Card className="mb-8 p-5 rounded-3xl border border-[#e2e6de] dark:border-[#223528] bg-white dark:bg-[#121c16] shadow-xs">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-eco-100 dark:bg-eco-900/40 flex items-center justify-center text-eco-600 dark:text-eco-400 shrink-0">
@@ -127,7 +127,7 @@ export const CreatePost = () => {
   }
 
   return (
-    <Card className="mb-8 shadow-sm hover:shadow-md transition-shadow">
+    <Card className="mb-8 rounded-3xl border border-[#e2e6de] dark:border-[#223528] bg-white dark:bg-[#121c16] p-5 sm:p-6 shadow-xs">
       <form onSubmit={handleSubmit}>
         {/* Error alert banner */}
         {errorMsg && (

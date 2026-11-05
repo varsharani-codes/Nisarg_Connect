@@ -1,15 +1,26 @@
-import { Outlet } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Leaf } from 'lucide-react';
 import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
+import { MobileDrawer } from './MobileDrawer';
 import { RightSidebar } from './RightSidebar';
 import { useAppContext } from '../../context/AppContext';
 import { EcoActionModal } from '../eco-action/EcoActionModal';
 import { ReportIssueModal } from '../report-issue/ReportIssueModal';
+import { cn } from '../../utils/cn';
 
 export const AppLayout = () => {
   const { notifications } = useAppContext();
+  const location = useLocation();
+  const isHome = location.pathname === '/';
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  // Close drawer automatically on route navigation
+  useEffect(() => {
+    setIsDrawerOpen(false);
+  }, [location.pathname]);
 
   return (
     <div className="min-h-screen bg-[#fbfbfa] dark:bg-[#0b130e] text-[#19231c] dark:text-[#e8eee9] font-sans pb-16 lg:pb-0 relative overflow-hidden transition-colors duration-200">
@@ -21,16 +32,27 @@ export const AppLayout = () => {
       </div>
 
       <div className="relative z-10 flex flex-col min-h-screen">
-        <Navbar onMenuClick={() => {}} />
+        <Navbar 
+          onMenuClick={() => setIsDrawerOpen(prev => !prev)} 
+          isDrawerOpen={isDrawerOpen} 
+        />
+        
+        <MobileDrawer 
+          isOpen={isDrawerOpen} 
+          onClose={() => setIsDrawerOpen(false)} 
+        />
         
         <main className="max-w-7xl mx-auto px-4 md:px-6 pt-6 flex gap-6 w-full">
           <Sidebar />
           
-          <div className="flex-1 min-w-0 max-w-2xl mx-auto w-full pb-10">
+          <div className={cn(
+            "flex-1 min-w-0 w-full pb-10",
+            isHome ? "max-w-2xl mx-auto" : "max-w-5xl"
+          )}>
             <Outlet />
           </div>
           
-          <RightSidebar />
+          {isHome && <RightSidebar />}
         </main>
 
         <MobileNav />

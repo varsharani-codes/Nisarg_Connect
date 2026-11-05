@@ -40,3 +40,6 @@ Thumbs.db
 ehthumbs.db
 [Dd]esktop.ini
 
+# Local backup and patches
+backup/
+

@@ -179,16 +179,33 @@ export function getCommentErrorMessage(error, defaultMessage = 'Failed to proces
     return 'Database table "comments" not found. Please run the Phase 5 SQL migration script in your Supabase SQL Editor.';
   }
 
-  if (message.includes('row-level security') || message.includes('policy') || message.includes('permission denied')) {
-    return 'Permission denied by Supabase security policies. You can only post or delete your own comments.';
+  if (code === '42501' || message.includes('row-level security') || message.includes('policy') || message.includes('permission denied')) {
+    return 'Permission denied by Supabase security policies. You do not have permission to view or manage these comments.';
   }
 
   if (code === '42703' || (message.includes('column') && message.includes('does not exist'))) {
     return 'Database column mismatch. Please verify that comments table schema uses author_id.';
   }
 
-  if (message.includes('networkerror') || message.includes('failed to fetch')) {
+  if (code === '22p02' || message.includes('invalid input syntax for type uuid')) {
+    return 'Invalid post identifier. Unable to query comments for this post.';
+  }
+
+  if (code === 'pgrst201' || message.includes('more than one relationship') || message.includes('could not embed')) {
+    return 'Database foreign key relationship ambiguity between comments and profiles.';
+  }
+
+  if (code === 'pgrst200' || message.includes('could not find a relationship')) {
+    return 'Database foreign key relationship not found between comments and profiles.';
+  }
+
+  // True offline status check
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return 'Network connection error. Please check your internet connection and try again.';
+  }
+
+  if (message.includes('networkerror') || message.includes('failed to fetch')) {
+    return 'Unable to reach the comments service. Please check your connection and try again.';
   }
 
   return error.message || defaultMessage;

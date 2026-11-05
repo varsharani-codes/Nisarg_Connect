@@ -14,38 +14,53 @@ export const HeroBanner = ({ onShareClick }) => {
         <div className="absolute bottom-[-20%] left-[20%] w-80 h-80 bg-blue-500/20 rounded-full mix-blend-screen filter blur-[90px] animate-blob animation-delay-4000"></div>
       </div>
 
-      <div className="relative px-6 py-12 md:py-16 md:px-12 z-10 flex flex-col items-center text-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/10 text-white text-sm font-medium mb-6 animate-in slide-in-from-bottom-4 duration-500 fill-mode-both">
-          <Sparkles className="w-4 h-4 text-eco-400" />
-          <span>Join the movement</span>
+      <div className="relative px-6 py-10 sm:py-14 md:px-10 z-10 flex flex-col items-center text-center">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-white text-xs font-semibold mb-4 animate-in slide-in-from-bottom-3 duration-500 fill-mode-both">
+          <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+          <span>Pune &amp; Pimpri-Chinchwad Environmental Action</span>
         </div>
         
-        <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 animate-in slide-in-from-bottom-5 duration-700 delay-100 fill-mode-both">
-          <span className="block mb-2">NisargConnect</span>
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-eco-400 to-earth-400 text-3xl md:text-4xl lg:text-5xl">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-4 animate-in slide-in-from-bottom-4 duration-600 delay-100 fill-mode-both max-w-2xl">
+          NisargConnect
+          <span className="block text-xl sm:text-2xl md:text-3xl font-semibold text-emerald-400 mt-1">
             Connect. Care. Create Change.
           </span>
         </h1>
         
-        <p className="text-lg md:text-xl text-slate-300 max-w-2xl mb-10 leading-relaxed animate-in slide-in-from-bottom-6 duration-700 delay-200 fill-mode-both">
-          Share environmental issues, discover sustainable ideas and turn small actions into meaningful impact. <br/>
-          <span className="italic text-eco-200 mt-2 block">"निसर्गासाठी एकत्र येऊया" - Let's come together for nature.</span>
+        <p className="text-sm sm:text-base text-slate-300 max-w-xl mb-6 leading-relaxed animate-in slide-in-from-bottom-5 duration-600 delay-150 fill-mode-both">
+          Real-time neighborhood environmental intelligence, citizen-verified field reports, and collective sustainability challenges across Maharashtra.
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto animate-in slide-in-from-bottom-8 duration-700 delay-300 fill-mode-both">
+        <p className="text-xs text-eco-200/90 italic mb-8 animate-in slide-in-from-bottom-5 duration-600 delay-200 fill-mode-both">
+          &ldquo;निसर्गासाठी एकत्र येऊया&rdquo; &mdash; Let&apos;s come together for nature.
+        </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-3 w-full sm:w-auto animate-in slide-in-from-bottom-6 duration-700 delay-250 fill-mode-both">
+          <Button 
+            onClick={() => navigate('/pulse')}
+            className="h-11 px-5 bg-eco-600 hover:bg-eco-500 text-white font-semibold shadow-md shadow-eco-950/30 border-none flex items-center justify-center gap-2 rounded-xl"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+            </span>
+            <span>Nisarg Pulse Dashboard</span>
+          </Button>
+
           <Button 
             onClick={onShareClick}
-            className="h-12 px-8 bg-gradient-to-r from-eco-500 to-eco-600 hover:from-eco-600 hover:to-eco-700 text-white font-medium shadow-lg shadow-eco-500/25 border-none"
+            className="h-11 px-5 bg-white/10 hover:bg-white/20 text-white font-medium backdrop-blur-md border border-white/20 rounded-xl"
           >
-            Share an Environmental Issue
+            Post Community Update
           </Button>
+
           <Button 
-            variant="outline"
+            variant="ghost"
             onClick={() => navigate('/challenges')}
-            className="h-12 px-8 bg-white/10 backdrop-blur-md border-white/20 text-white hover:bg-white/20 hover:text-white group"
+            className="h-11 px-4 text-slate-300 hover:text-white hover:bg-white/10 rounded-xl text-xs sm:text-sm"
           >
-            Take an Eco Challenge
-            <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+            Eco Challenges
+            <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
           </Button>
         </div>
       </div>

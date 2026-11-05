@@ -1,5 +1,5 @@
 import { NavLink, Link } from 'react-router-dom';
-import { Home, Compass, Target, Trophy, BarChart2, Bookmark, User, Plus, AlertTriangle } from 'lucide-react';
+import { Home, Activity, Compass, Target, Trophy, BarChart2, Bookmark, User, Plus, AlertTriangle } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useAppContext } from '../../context/AppContext';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ export const Sidebar = ({ className }) => {
 
   const navItems = [
     { icon: Home, label: t('sidebar.home', 'Home'), path: '/' },
+    { icon: Activity, label: t('sidebar.pulse', 'Nisarg Pulse'), path: '/pulse', isPulse: true },
     { icon: Compass, label: t('sidebar.explore', 'Explore'), path: '/explore' },
     { icon: Target, label: t('sidebar.campaigns', 'Campaigns'), path: '/campaigns' },
     { icon: Trophy, label: t('sidebar.challenges', 'Challenges'), path: '/challenges' },
@@ -27,7 +28,7 @@ export const Sidebar = ({ className }) => {
             to={item.path}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 px-4 py-2.5 rounded-2xl font-medium transition-all duration-200',
+                'flex items-center gap-3 px-4 py-2.5 rounded-2xl font-medium transition-all duration-200 group',
                 isActive
                   ? 'bg-eco-100/90 text-eco-800 dark:bg-eco-950/70 dark:text-eco-300 font-semibold shadow-xs'
                   : 'text-slate-600 hover:bg-eco-50/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#15231b] dark:hover:text-slate-200'
@@ -35,7 +36,13 @@ export const Sidebar = ({ className }) => {
             }
           >
             <item.icon className="w-5 h-5 shrink-0" />
-            <span className="text-sm">{item.label}</span>
+            <span className="text-sm flex-1">{item.label}</span>
+            {item.isPulse && (
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

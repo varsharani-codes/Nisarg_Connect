@@ -1,11 +1,13 @@
-import { useRef } from 'react';
-import { RefreshCw, AlertCircle, Sparkles, MessageSquare } from 'lucide-react';
+import { useRef, useEffect, useState } from 'react';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { RefreshCw, AlertCircle, Sparkles, MessageSquare, Users, Globe } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { CreatePost } from '../components/feed/CreatePost';
 import { PostCard } from '../components/feed/PostCard';
 import { HeroBanner } from '../components/home/HeroBanner';
 import { ImpactSummary } from '../components/home/ImpactSummary';
 import { TrendingCarousel } from '../components/home/TrendingCarousel';
+import { HomePulseTeaser } from '../components/home/HomePulseTeaser';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useTranslation } from 'react-i18next';
@@ -15,16 +17,26 @@ export const Home = () => {
     posts, 
     filteredPosts, 
     postsLoading, 
+    postsLoadingMore,
+    hasMorePosts,
+    loadMorePosts,
     postsError, 
     isDemoMode, 
     refreshPosts,
     selectedCategory,
     setSelectedCategory,
     searchQuery,
-    setSearchQuery
+    setSearchQuery,
+    followingUserIds,
+    isAuthenticated
   } = useAppContext();
   const createPostRef = useRef(null);
   const { t } = useTranslation();
+  const { postId: routePostId } = useParams();
+  const [searchParams] = useSearchParams();
+  const targetPostId = routePostId || searchParams.get('post');
+
+  const [feedTab, setFeedTab] = useState('all'); // 'all' | 'following'
 
   const categories = [
     'All',
@@ -41,13 +53,46 @@ export const Home = () => {
     createPostRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  const hasActiveFilter = Boolean((selectedCategory && selectedCategory !== 'All') || searchQuery.trim());
-  const displayPosts = filteredPosts || posts;
+  const hasActiveFilter = Boolean(
+    (selectedCategory && selectedCategory !== 'All') || 
+    searchQuery.trim() || 
+    feedTab === 'following'
+  );
+
+  const basePosts = filteredPosts || posts;
+  const displayPosts = feedTab === 'following'
+    ? basePosts.filter(p => {
+        const authorId = p.authorId || p.author?.id;
+        return Boolean(authorId && followingUserIds?.has(authorId));
+      })
+    : basePosts;
 
   const handleClearFilters = () => {
     setSelectedCategory('All');
     setSearchQuery('');
+    setFeedTab('all');
   };
+
+  // Auto-scroll to target post if requested via URL (/post/:id or /?post=:id)
+  useEffect(() => {
+    if (!targetPostId || postsLoading || !posts || posts.length === 0) return;
+
+    // If target post exists in full posts list but is filtered out, clear filters so it renders
+    const isTargetVisible = (filteredPosts || posts).some(p => String(p.id) === String(targetPostId));
+    if (!isTargetVisible && posts.some(p => String(p.id) === String(targetPostId))) {
+      setSelectedCategory('All');
+      setSearchQuery('');
+    }
+
+    const timer = setTimeout(() => {
+      const el = document.getElementById(`post-${targetPostId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [targetPostId, postsLoading, posts, filteredPosts, setSelectedCategory, setSearchQuery]);
 
   return (
     <div className="pb-8">
@@ -56,6 +101,7 @@ export const Home = () => {
       <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100 fill-mode-both">
         <ImpactSummary />
         <TrendingCarousel />
+        <HomePulseTeaser />
       </div>
 
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200 fill-mode-both">
@@ -85,6 +131,44 @@ export const Home = () => {
           </Button>
         </div>
 
+        {/* Feed Mode Tabs: All Community Posts vs Following */}
+        <div className="flex items-center gap-2 mb-3 border-b border-slate-200/80 dark:border-slate-800 pb-2">
+          <button
+            type="button"
+            onClick={() => setFeedTab('all')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              feedTab === 'all'
+                ? 'bg-eco-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/50'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>{t('home.all_posts', 'All Posts')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFeedTab('following')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              feedTab === 'following'
+                ? 'bg-eco-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/50'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>{t('home.following', 'Following')}</span>
+            {isAuthenticated && followingUserIds && followingUserIds.size > 0 && (
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5 ${
+                feedTab === 'following'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+              }`}>
+                {followingUserIds.size}
+              </span>
+            )}
+          </button>
+        </div>
+
         {/* Category Filter Chips */}
         <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-4 no-scrollbar">
           {categories.map(cat => {
@@ -111,6 +195,12 @@ export const Home = () => {
           <div className="mb-4 flex items-center justify-between p-2.5 px-3.5 rounded-xl bg-eco-50/80 dark:bg-eco-950/30 border border-eco-200/80 dark:border-eco-900/50 text-xs text-eco-900 dark:text-eco-200">
             <div className="flex items-center gap-2 truncate">
               <span>Showing:</span>
+              {feedTab === 'following' && (
+                <span className="font-semibold bg-white dark:bg-eco-900 px-2 py-0.5 rounded-md border border-eco-200 dark:border-eco-800 inline-flex items-center gap-1">
+                  <Users className="w-3 h-3 text-eco-600" />
+                  <span>Following Only</span>
+                </span>
+              )}
               {selectedCategory && selectedCategory !== 'All' && (
                 <span className="font-semibold bg-white dark:bg-eco-900 px-2 py-0.5 rounded-md border border-eco-200 dark:border-eco-800">
                   {selectedCategory}
@@ -185,24 +275,109 @@ export const Home = () => {
             <PostCard key={post.id} post={post} />
           ))}
 
+          {/* Pagination: Load More Interaction & End-of-Feed State */}
+          {!postsLoading && displayPosts.length > 0 && (
+            <div className="pt-2 pb-6">
+              {hasMorePosts ? (
+                <div className="flex justify-center">
+                  <Button
+                    variant="outline"
+                    onClick={loadMorePosts}
+                    disabled={postsLoadingMore}
+                    className="gap-2 px-6 py-2.5 rounded-2xl border-slate-200 dark:border-slate-800 font-semibold text-xs sm:text-sm hover:border-eco-500 hover:text-eco-600 dark:hover:text-eco-400 transition-all shadow-xs cursor-pointer"
+                  >
+                    {postsLoadingMore ? (
+                      <>
+                        <span className="w-4 h-4 border-2 border-slate-300 border-t-eco-600 rounded-full animate-spin" />
+                        <span>Loading more posts...</span>
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Load More Posts</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              ) : (
+                <div className="text-center py-4 text-xs text-slate-400 dark:text-slate-500 font-medium">
+                  🌿 You&apos;re all caught up!
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Empty Feed State */}
           {!postsLoading && displayPosts.length === 0 && !postsError && (
             <Card className="text-center py-16 px-6">
-              <div className="w-14 h-14 bg-eco-100 dark:bg-eco-900/40 rounded-full flex items-center justify-center mx-auto mb-3 text-eco-600 dark:text-eco-400">
-                <MessageSquare className="w-7 h-7" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
-                {hasActiveFilter ? 'No matching posts found' : t('home.no_posts', 'No posts yet')}
-              </h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
-                {hasActiveFilter 
-                  ? 'Try selecting a different category or clearing your search query.'
-                  : 'Be the first to share an environmental initiative, cleanup effort, or eco tip with the NisargConnect community!'}
-              </p>
-              {hasActiveFilter && (
-                <Button size="sm" variant="outline" onClick={handleClearFilters}>
-                  Clear filters
-                </Button>
+              {feedTab === 'following' && !isAuthenticated ? (
+                <>
+                  <div className="w-14 h-14 bg-eco-100 dark:bg-eco-900/40 rounded-full flex items-center justify-center mx-auto mb-3 text-eco-600 dark:text-eco-400">
+                    <Users className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
+                    Sign in to see your Following feed
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
+                    Connect with fellow environmental champions and stay updated with their tree plantations, cleanups, and green initiatives.
+                  </p>
+                  <Link to="/login">
+                    <Button size="sm" variant="primary">
+                      Sign In
+                    </Button>
+                  </Link>
+                </>
+              ) : feedTab === 'following' && (!followingUserIds || followingUserIds.size === 0) ? (
+                <>
+                  <div className="w-14 h-14 bg-eco-100 dark:bg-eco-900/40 rounded-full flex items-center justify-center mx-auto mb-3 text-eco-600 dark:text-eco-400">
+                    <Users className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
+                    You aren&apos;t following anyone yet
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
+                    Follow members from the community feed or public profiles to see their posts and updates here.
+                  </p>
+                  <Button size="sm" variant="outline" onClick={() => setFeedTab('all')}>
+                    Explore All Community Posts
+                  </Button>
+                </>
+              ) : feedTab === 'following' ? (
+                <>
+                  <div className="w-14 h-14 bg-eco-100 dark:bg-eco-900/40 rounded-full flex items-center justify-center mx-auto mb-3 text-eco-600 dark:text-eco-400">
+                    <MessageSquare className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
+                    No posts from followed members yet
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
+                    {hasActiveFilter 
+                      ? 'None of the members you follow have posted under this category or search filter.'
+                      : 'The members you follow haven\'t published any posts yet. Check back soon or discover more environmentalists!'}
+                  </p>
+                  <Button size="sm" variant="outline" onClick={() => { setFeedTab('all'); handleClearFilters(); }}>
+                    View All Posts
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className="w-14 h-14 bg-eco-100 dark:bg-eco-900/40 rounded-full flex items-center justify-center mx-auto mb-3 text-eco-600 dark:text-eco-400">
+                    <MessageSquare className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
+                    {hasActiveFilter ? 'No matching posts found' : t('home.no_posts', 'No posts yet')}
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
+                    {hasActiveFilter 
+                      ? 'Try selecting a different category or clearing your search query.'
+                      : 'Be the first to share an environmental initiative, cleanup effort, or eco tip with the NisargConnect community!'}
+                  </p>
+                  {hasActiveFilter && (
+                    <Button size="sm" variant="outline" onClick={handleClearFilters}>
+                      Clear filters
+                    </Button>
+                  )}
+                </>
               )}
             </Card>
           )}

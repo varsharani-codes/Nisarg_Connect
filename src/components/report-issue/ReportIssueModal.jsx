@@ -146,14 +146,14 @@ export const ReportIssueModal = () => {
                       setSelectedCategory(category.id);
                       setErrorMsg('');
                     }}
-                    className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all duration-200 cursor-pointer ${
+                    className={`flex flex-col items-center justify-center p-3 rounded-2xl border-2 transition-all duration-200 cursor-pointer ${
                       isSelected 
-                        ? 'border-earth-500 bg-earth-50 dark:bg-earth-900/25 text-earth-800 dark:text-earth-300 shadow-xs' 
-                        : 'border-slate-200 dark:border-slate-800 hover:border-earth-300 dark:hover:border-earth-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900/60'
+                        ? 'border-eco-600 bg-eco-50/80 dark:bg-eco-950/40 text-eco-900 dark:text-eco-200 shadow-xs scale-[0.98]' 
+                        : 'border-[#e4e7df] dark:border-[#223528] hover:border-eco-300 dark:hover:border-eco-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#152219]'
                     }`}
                   >
                     <Icon className="w-5 h-5 mb-1.5" />
-                    <span className="text-xs font-medium text-center leading-tight">{category.title}</span>
+                    <span className="text-xs font-semibold text-center leading-tight">{category.title}</span>
                   </button>
                 );
               })}
@@ -171,7 +171,7 @@ export const ReportIssueModal = () => {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="City, locality, or landmark (e.g., Pune Riverside)"
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#121c16] text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-earth-500/70 transition-all"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-[#e4e7df] dark:border-[#223528] rounded-xl bg-white dark:bg-[#121c16] text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500/70 transition-all"
                 required
               />
             </div>
@@ -186,7 +186,7 @@ export const ReportIssueModal = () => {
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe the severity, duration, and details of the environmental issue..."
               rows={3}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#121c16] text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-earth-500/70 transition-all resize-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#e4e7df] dark:border-[#223528] rounded-xl bg-white dark:bg-[#121c16] text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-eco-500/70 transition-all resize-none"
               required
             />
           </div>
@@ -204,13 +204,14 @@ export const ReportIssueModal = () => {
             />
 
             {previewUrl ? (
-              <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 h-36">
+              <div className="relative rounded-2xl overflow-hidden border border-[#e4e7df] dark:border-[#223528] bg-slate-100 dark:bg-[#152219] h-36">
                 <img src={previewUrl} alt="Issue preview" className="w-full h-full object-cover" />
                 <button
                   type="button"
                   onClick={handleRemoveImage}
                   className="absolute top-2 right-2 p-1.5 rounded-full bg-slate-900/80 text-white hover:bg-red-600 transition-colors cursor-pointer"
                   title="Remove image"
+                  aria-label="Remove image"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -218,10 +219,10 @@ export const ReportIssueModal = () => {
             ) : (
               <div 
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 flex flex-col items-center justify-center text-slate-500 hover:text-earth-600 dark:hover:text-earth-400 hover:bg-earth-50/50 dark:hover:bg-earth-950/20 cursor-pointer transition-colors"
+                className="w-full border-2 border-dashed border-[#d5dacf] dark:border-[#283e30] rounded-2xl p-4 flex flex-col items-center justify-center text-slate-500 hover:text-eco-600 dark:hover:text-eco-400 hover:bg-eco-50/40 dark:hover:bg-eco-950/20 cursor-pointer transition-colors"
               >
                 <Upload className="w-5 h-5 mb-1.5 text-slate-400" />
-                <span className="text-xs font-medium">Click to upload photo evidence</span>
+                <span className="text-xs font-semibold">Click to upload photo evidence</span>
                 <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, WEBP up to 10 MB</span>
               </div>
             )}
@@ -231,7 +232,7 @@ export const ReportIssueModal = () => {
             <Button 
               type="submit" 
               disabled={!selectedCategory || !description.trim() || !location.trim() || isSubmitting}
-              className="w-full bg-gradient-to-r from-earth-600 to-earth-700 hover:from-earth-700 hover:to-earth-800 text-white font-medium py-2.5 rounded-xl shadow-xs disabled:opacity-50"
+              className="w-full rounded-xl py-2.5 font-semibold"
             >
               {isSubmitting ? 'Submitting Report...' : 'Submit Report'}
             </Button>
