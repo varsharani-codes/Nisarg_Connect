@@ -1,9 +1,19 @@
 import { useRef, useEffect, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { RefreshCw, AlertCircle, Sparkles, MessageSquare, Users, Globe } from 'lucide-react';
+import {
+  RefreshCw,
+  AlertCircle,
+  Sparkles,
+  MessageSquare,
+  Users,
+  Globe,
+  ChevronDown,
+  Leaf
+} from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { CreatePost } from '../components/feed/CreatePost';
 import { PostCard } from '../components/feed/PostCard';
+import { StoriesBar } from '../components/stories/StoriesBar';
 import { HeroBanner } from '../components/home/HeroBanner';
 import { ImpactSummary } from '../components/home/ImpactSummary';
 import { TrendingCarousel } from '../components/home/TrendingCarousel';
@@ -13,15 +23,15 @@ import { Card } from '../components/ui/Card';
 import { useTranslation } from 'react-i18next';
 
 export const Home = () => {
-  const { 
-    posts, 
-    filteredPosts, 
-    postsLoading, 
+  const {
+    posts,
+    filteredPosts,
+    postsLoading,
     postsLoadingMore,
     hasMorePosts,
     loadMorePosts,
-    postsError, 
-    isDemoMode, 
+    postsError,
+    isDemoMode,
     refreshPosts,
     selectedCategory,
     setSelectedCategory,
@@ -30,6 +40,7 @@ export const Home = () => {
     followingUserIds,
     isAuthenticated
   } = useAppContext();
+
   const createPostRef = useRef(null);
   const { t } = useTranslation();
   const { postId: routePostId } = useParams();
@@ -37,6 +48,7 @@ export const Home = () => {
   const targetPostId = routePostId || searchParams.get('post');
 
   const [feedTab, setFeedTab] = useState('all'); // 'all' | 'following'
+  const [showHighlights, setShowHighlights] = useState(false);
 
   const categories = [
     'All',
@@ -54,8 +66,8 @@ export const Home = () => {
   };
 
   const hasActiveFilter = Boolean(
-    (selectedCategory && selectedCategory !== 'All') || 
-    searchQuery.trim() || 
+    (selectedCategory && selectedCategory !== 'All') ||
+    searchQuery.trim() ||
     feedTab === 'following'
   );
 
@@ -63,7 +75,7 @@ export const Home = () => {
   const displayPosts = feedTab === 'following'
     ? basePosts.filter(p => {
         const authorId = p.authorId || p.author?.id;
-        return Boolean(authorId && followingUserIds?.has(authorId));
+        return Boolean(authorId && (authorId === activeUser?.id || followingUserIds?.has(authorId)));
       })
     : basePosts;
 
@@ -96,18 +108,57 @@ export const Home = () => {
 
   return (
     <div className="pb-8">
-      <HeroBanner onShareClick={handleShareClick} />
-      
-      <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100 fill-mode-both">
-        <ImpactSummary />
-        <TrendingCarousel />
-        <HomePulseTeaser />
+      {/* 1. Instagram Stories Carousel at Top */}
+      <StoriesBar />
+
+      {/* 2. Instagram-Style Create Post Composer */}
+      <div ref={createPostRef}>
+        <CreatePost />
       </div>
 
-      <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200 fill-mode-both">
-        <div className="flex items-center justify-between mb-4 mt-8">
+      {/* 3. Collapsible Environmental Highlights & Nisarg Pulse Telemetry */}
+      <div className="mb-6">
+        <button
+          type="button"
+          onClick={() => setShowHighlights(prev => !prev)}
+          className="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#121c16] border border-[#e2e6de] dark:border-[#223528] text-left hover:border-eco-500/50 transition-all shadow-xs cursor-pointer group"
+          title={showHighlights ? 'Collapse highlights' : 'Expand highlights'}
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-eco-100 dark:bg-eco-900/40 text-eco-600 dark:text-eco-400 flex items-center justify-center shrink-0">
+              <Leaf className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-eco-600 dark:group-hover:text-eco-400 transition-colors">
+                Pune Environmental Highlights & Nisarg Pulse
+              </span>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {showHighlights ? 'Click to minimize highlights' : 'Live AQI, Impact Metrics & Trending Campaigns'}
+              </p>
+            </div>
+          </div>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+              showHighlights ? 'rotate-180 text-eco-600' : ''
+            }`}
+          />
+        </button>
+
+        {showHighlights && (
+          <div className="mt-4 space-y-4 animate-in fade-in slide-in-from-top-3 duration-300">
+            <HeroBanner onShareClick={handleShareClick} />
+            <ImpactSummary />
+            <TrendingCarousel />
+            <HomePulseTeaser />
+          </div>
+        )}
+      </div>
+
+      {/* 4. Community Feed Section */}
+      <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 delay-150 fill-mode-both">
+        <div className="flex items-center justify-between mb-3.5">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               {t('home.community_feed', 'Community Feed')}
             </h2>
             {isDemoMode && (
@@ -222,10 +273,6 @@ export const Home = () => {
             </button>
           </div>
         )}
-        
-        <div ref={createPostRef}>
-          <CreatePost />
-        </div>
 
         {/* Error State Banner */}
         {postsError && (
@@ -246,7 +293,7 @@ export const Home = () => {
             </div>
           </Card>
         )}
-        
+
         <div className="space-y-0 mt-2">
           {/* Loading Skeletons */}
           {postsLoading && displayPosts.length === 0 && (
@@ -270,7 +317,7 @@ export const Home = () => {
             </div>
           )}
 
-          {/* Real Community Posts */}
+          {/* Instagram-Style Post Cards */}
           {displayPosts.map(post => (
             <PostCard key={post.id} post={post} />
           ))}
@@ -351,7 +398,7 @@ export const Home = () => {
                     No posts from followed members yet
                   </h3>
                   <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
-                    {hasActiveFilter 
+                    {hasActiveFilter
                       ? 'None of the members you follow have posted under this category or search filter.'
                       : 'The members you follow haven\'t published any posts yet. Check back soon or discover more environmentalists!'}
                   </p>
@@ -368,7 +415,7 @@ export const Home = () => {
                     {hasActiveFilter ? 'No matching posts found' : t('home.no_posts', 'No posts yet')}
                   </h3>
                   <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
-                    {hasActiveFilter 
+                    {hasActiveFilter
                       ? 'Try selecting a different category or clearing your search query.'
                       : 'Be the first to share an environmental initiative, cleanup effort, or eco tip with the NisargConnect community!'}
                   </p>

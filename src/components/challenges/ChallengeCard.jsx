@@ -10,7 +10,7 @@ const ICONS = {
 };
 
 export const ChallengeCard = ({ challenge }) => {
-  const { joinChallenge, leaveChallenge, progressChallenge, completeChallenge } = useAppContext();
+  const { joinChallenge, leaveChallenge, progressChallenge } = useAppContext();
   const Icon = ICONS[challenge.icon] || Trophy;
   const progressRatio = challenge.isCompleted ? 1 : Math.min(1, (challenge.progress || 0) / (challenge.target || 1));
   const progressPercent = Math.round(progressRatio * 100);

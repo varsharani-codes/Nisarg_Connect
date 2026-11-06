@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { 
-  Home, Activity, Compass, Target, Trophy, BarChart2, Bookmark, User, 
-  Plus, AlertTriangle, X, LogIn, LogOut, Moon, Sun, Leaf, CheckCircle2 
+  Home, Activity, Compass, Target, Trophy, BarChart2, Bookmark, Bell, User, 
+  Plus, AlertTriangle, X, LogIn, LogOut, Moon, Sun, Leaf, CheckCircle2, Film 
 } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 import { Button } from '../ui/Button';
@@ -20,7 +20,8 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
     toggleTheme, 
     setActionModalOpen, 
     setReportModalOpen, 
-    addNotification 
+    addNotification,
+    unreadNotificationsCount
   } = useAppContext();
   const { logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -77,12 +78,19 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
 
   const navItems = [
     { icon: Home, label: t('sidebar.home', 'Home / Feed'), path: '/' },
+    { icon: Film, label: t('sidebar.ecovibes', 'EcoVibes'), path: '/ecovibes' },
     { icon: Activity, label: t('sidebar.pulse', 'Nisarg Pulse'), path: '/pulse', isPulse: true },
     { icon: Compass, label: t('sidebar.explore', 'Explore'), path: '/explore' },
     { icon: Trophy, label: t('sidebar.challenges', 'Challenges'), path: '/challenges' },
     { icon: Target, label: t('sidebar.campaigns', 'Campaigns'), path: '/campaigns' },
     { icon: BarChart2, label: t('sidebar.impact', 'Impact'), path: '/impact' },
     { icon: Bookmark, label: t('sidebar.saved_posts', 'Saved Posts'), path: '/saved' },
+    { 
+      icon: Bell, 
+      label: t('sidebar.notifications', 'Notifications'), 
+      path: '/notifications', 
+      badge: unreadNotificationsCount > 0 ? (unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount) : null 
+    },
     { icon: User, label: t('sidebar.profile', 'Profile'), path: '/profile' },
   ];
 
@@ -199,6 +207,11 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
               >
                 <item.icon className="w-5 h-5 shrink-0" />
                 <span className="text-xs sm:text-sm flex-1">{item.label}</span>
+                {item.badge && (
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-eco-600 text-white shadow-xs">
+                    {item.badge}
+                  </span>
+                )}
                 {item.isPulse && (
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />

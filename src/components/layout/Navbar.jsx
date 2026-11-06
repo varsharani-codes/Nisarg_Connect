@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, Bell, Menu, Moon, Sun, User, Bookmark, LogOut, ChevronDown, X, Leaf } from 'lucide-react';
+import { Search, Bell, Menu, Moon, Sun, User, Bookmark, LogOut, ChevronDown, X, CheckCheck } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
@@ -8,21 +8,23 @@ import { Avatar } from '../ui/Avatar';
 import { Logo } from '../ui/Logo';
 import { LanguageSelector } from '../ui/LanguageSelector';
 import { useTranslation } from 'react-i18next';
+import { getNotificationDetails, formatNotificationTime } from '../../services/notificationService';
 
 export const Navbar = ({ onMenuClick, isDrawerOpen }) => {
   const { 
     user, 
     theme, 
     toggleTheme, 
-    notifications, 
-    addNotification, 
+    inboxNotifications = [],
+    unreadNotificationsCount = 0,
+    markNotificationAsRead,
+    markAllNotificationsAsRead,
     searchQuery, 
     setSearchQuery 
   } = useAppContext();
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const unreadCount = notifications.length;
   const { t } = useTranslation();
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -162,48 +164,96 @@ export const Navbar = ({ onMenuClick, isDrawerOpen }) => {
               variant="ghost" 
               size="icon" 
               onClick={() => setIsNotificationsOpen(prev => !prev)}
-              aria-label="View activity and alerts"
+              aria-label="View activity and notifications"
+              className="relative cursor-pointer"
             >
-              <Bell className="w-5 h-5" />
-              {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 block h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0e1712]" />
+              <Bell className="w-5 h-5 text-slate-700 dark:text-slate-200" />
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-eco-600 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-[#0e1712] shadow-xs">
+                  {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+                </span>
               )}
             </Button>
 
             {isNotificationsOpen && (
-              <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-[#121c16] rounded-2xl shadow-xl border border-[#e6e9e1] dark:border-[#223328] py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-4 py-2 border-b border-[#eef0eb] dark:border-[#1d2d22] flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
-                      Activity & Alerts
+              <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white dark:bg-[#121c16] rounded-2xl shadow-xl border border-[#e6e9e1] dark:border-[#223328] py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-4 py-2.5 border-b border-[#eef0eb] dark:border-[#1d2d22] flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                      Notifications
                     </span>
-                    <span className="text-[10px] text-slate-400">
-                      Session updates
-                    </span>
+                    {unreadNotificationsCount > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-eco-600 text-white">
+                        {unreadNotificationsCount} new
+                      </span>
+                    )}
                   </div>
-                  <span className="text-[11px] text-slate-400 font-medium">
-                    {notifications.length} recent
-                  </span>
+                  {unreadNotificationsCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => markAllNotificationsAsRead?.()}
+                      className="text-[11px] font-medium text-eco-600 dark:text-eco-400 hover:underline cursor-pointer flex items-center gap-1"
+                    >
+                      <CheckCheck className="w-3 h-3" />
+                      <span>Mark all read</span>
+                    </button>
+                  )}
                 </div>
 
-                <div className="max-h-64 overflow-y-auto py-1 divide-y divide-slate-100 dark:divide-slate-800/60">
-                  {notifications.length === 0 ? (
-                    <div className="py-6 px-4 text-center">
-                      <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">No activity in this session</p>
-                      <p className="text-[11px] text-slate-400 dark:text-slate-600 mt-1">Actions, bookmarks, and reports will appear here</p>
+                <div className="max-h-72 overflow-y-auto py-1 divide-y divide-slate-100 dark:divide-slate-800/60 no-scrollbar">
+                  {inboxNotifications.length === 0 ? (
+                    <div className="py-7 px-4 text-center">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">No notifications yet</p>
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Likes, comments, and follows will appear here</p>
                     </div>
                   ) : (
-                    notifications.map(n => (
-                      <div key={n.id} className="px-4 py-2.5 flex items-start gap-2.5 hover:bg-[#f8faf7] dark:hover:bg-[#18271e] transition-colors">
-                        <div className="w-6 h-6 rounded-full bg-eco-100 dark:bg-eco-900/60 flex items-center justify-center shrink-0 text-eco-700 dark:text-eco-300 mt-0.5">
-                          <Leaf className="w-3.5 h-3.5" />
+                    inboxNotifications.slice(0, 6).map(n => {
+                      const details = getNotificationDetails(n);
+                      return (
+                        <div 
+                          key={n.id} 
+                          onClick={() => {
+                            if (!n.is_read) markNotificationAsRead?.(n.id);
+                            setIsNotificationsOpen(false);
+                            if (details.targetUrl) navigate(details.targetUrl);
+                          }}
+                          className={`px-3.5 py-2.5 flex items-start gap-2.5 hover:bg-[#f8faf7] dark:hover:bg-[#18271e] transition-colors cursor-pointer ${
+                            !n.is_read ? 'bg-eco-50/40 dark:bg-eco-950/20' : ''
+                          }`}
+                        >
+                          <Avatar
+                            src={details.actorAvatar}
+                            alt={details.actorName}
+                            className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 object-cover shrink-0 mt-0.5"
+                          />
+                          <div className="flex-1 min-w-0 pr-1">
+                            <p className="text-xs text-slate-800 dark:text-slate-200 leading-snug">
+                              <span className="font-bold text-slate-900 dark:text-white mr-1">
+                                {details.actorName}
+                              </span>
+                              <span>{details.actionText}</span>
+                            </p>
+                            <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 block">
+                              {formatNotificationTime(n.created_at)}
+                            </span>
+                          </div>
+                          {!n.is_read && (
+                            <span className="w-2 h-2 rounded-full bg-eco-500 shrink-0 mt-2" />
+                          )}
                         </div>
-                        <span className="text-xs text-slate-700 dark:text-slate-200 leading-snug">
-                          {n.message}
-                        </span>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
+                </div>
+
+                <div className="px-3 pt-2 pb-1 border-t border-[#eef0eb] dark:border-[#1d2d22]">
+                  <Link
+                    to="/notifications"
+                    onClick={() => setIsNotificationsOpen(false)}
+                    className="w-full block text-center py-1.5 px-3 rounded-xl bg-eco-50 hover:bg-eco-100 dark:bg-eco-950/60 dark:hover:bg-eco-900/80 text-eco-700 dark:text-eco-300 text-xs font-semibold transition-colors"
+                  >
+                    View all notifications
+                  </Link>
                 </div>
               </div>
             )}

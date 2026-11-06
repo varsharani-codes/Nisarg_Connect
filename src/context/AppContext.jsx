@@ -16,6 +16,7 @@ import {
   INITIAL_ISSUES,
   ACTION_TYPES
 } from '../data/mockData';
+import { INITIAL_STORIES } from '../data/mockStories';
 import { ECO_ACTIONS_CONFIG } from '../config/ecoActionsConfig';
 import {
   getActionCanonicalPoints,
@@ -32,6 +33,15 @@ import {
   isSystemValidatedAction,
   calculateValidatedActionsPoints
 } from '../utils/ecoActions';
+
+import {
+  fetchUserNotifications as fetchDbNotifications,
+  createNotification as createDbNotification,
+  sendMentionNotification,
+  markNotificationAsRead as markDbNotificationAsRead,
+  markAllNotificationsAsRead as markAllDbNotificationsAsRead,
+  extractMentions,
+} from '../services/notificationService';
 
 export {
   getActionCanonicalPoints,
@@ -404,10 +414,27 @@ export function AppProvider({ children }) {
   const [isDemoMode, setIsDemoMode] = useState(!isSupabaseConfigured);
 
   // Persistent Saved Posts State
-  const [savedPostIds, setSavedPostIds] = useState(new Set());
+  const [savedPostIds, setSavedPostIds] = useState(() => {
+    try {
+      const stored = localStorage.getItem('nisarg_saved_post_ids');
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+  const inFlightSaveIdsRef = useRef(new Set());
   const [savedPosts, setSavedPosts] = useState([]);
   const [savedPostsLoading, setSavedPostsLoading] = useState(false);
   const [savedPostsError, setSavedPostsError] = useState(null);
+
+  // Sync savedPostIds to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('nisarg_saved_post_ids', JSON.stringify(Array.from(savedPostIds)));
+    } catch (e) {
+      console.warn('Failed to persist savedPostIds to localStorage', e);
+    }
+  }, [savedPostIds]);
 
   // Persistent Likes State (Set of post IDs liked by current user)
   const [likedPostIds, setLikedPostIds] = useState(new Set());
@@ -468,6 +495,67 @@ export function AppProvider({ children }) {
     });
   }, [currentUserId]);
 
+  // Instagram-style Community Stories State (24-hour visual environmental updates)
+  const [stories, setStories] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('eco_community_stories');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore session error
+    }
+    return INITIAL_STORIES;
+  });
+
+  const markStorySeen = useCallback((storyId) => {
+    if (!storyId) return;
+    setStories(prev => {
+      const updated = prev.map(s => s.id === storyId ? { ...s, hasUnseen: false } : s);
+      try {
+        sessionStorage.setItem('eco_community_stories', JSON.stringify(updated));
+      } catch {
+        // ignore storage error
+      }
+      return updated;
+    });
+  }, []);
+
+  const addStory = useCallback(({ imageUrl, caption, location, category }) => {
+    const authorName = activeUser?.name || profile?.full_name || profile?.username || 'You';
+    const authorHandle = activeUser?.username || (profile?.username ? `@${profile.username}` : '@you');
+    const authorAvatar = activeUser?.avatar || profile?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(authorName)}&background=059669&color=fff`;
+
+    const newStory = {
+      id: `story-user-${Date.now()}`,
+      userId: currentUserId || 'current-user',
+      userName: authorName,
+      userUsername: authorHandle,
+      userAvatar: authorAvatar,
+      location: location?.trim() || 'Pune, Maharashtra',
+      category: category?.trim() || '🌱 Eco Action',
+      imageUrl,
+      caption: caption?.trim() || '',
+      createdAt: new Date().toISOString(),
+      hasUnseen: true,
+      isUserStory: true,
+      isSessionPreview: true
+    };
+
+    setStories(prev => {
+      const updated = [newStory, ...prev];
+      try {
+        sessionStorage.setItem('eco_community_stories', JSON.stringify(updated));
+      } catch {
+        // ignore storage error
+      }
+      return updated;
+    });
+
+    return newStory;
+  }, [activeUser, profile, currentUserId]);
+
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem('eco_theme');
@@ -494,7 +582,7 @@ export function AppProvider({ children }) {
     }
   }, [theme]);
 
-  // Notifications
+  // Notifications (Transient toasts)
   const addNotification = useCallback((message) => {
     const newNotif = { id: Date.now().toString(), message, read: false };
     setNotifications(prev => [newNotif, ...prev]);
@@ -502,6 +590,66 @@ export function AppProvider({ children }) {
       setNotifications(prev => prev.filter(n => n.id !== newNotif.id));
     }, 5000);
   }, []);
+
+  // Persistent User Inbox Notifications
+  const [inboxNotifications, setInboxNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState(null);
+
+  const fetchUserNotifications = useCallback(async () => {
+    if (!activeUser?.id) {
+      setInboxNotifications([]);
+      return;
+    }
+    setNotificationsLoading(true);
+    setNotificationsError(null);
+    try {
+      const data = await fetchDbNotifications(activeUser.id);
+      setInboxNotifications(data || []);
+    } catch (err) {
+      console.error('[AppContext fetchUserNotifications error]:', err);
+      setNotificationsError(err);
+    } finally {
+      setNotificationsLoading(false);
+    }
+  }, [activeUser?.id]);
+
+  useEffect(() => {
+    fetchUserNotifications();
+  }, [fetchUserNotifications]);
+
+  const unreadNotificationsCount = useMemo(() => {
+    return inboxNotifications.filter(n => !n.is_read).length;
+  }, [inboxNotifications]);
+
+  const markNotificationAsRead = useCallback(async (notificationId) => {
+    if (!notificationId || !activeUser?.id) return;
+    setInboxNotifications(prev =>
+      prev.map(n => n.id === notificationId ? { ...n, is_read: true } : n)
+    );
+    await markDbNotificationAsRead(notificationId, activeUser.id);
+  }, [activeUser?.id]);
+
+  const markAllNotificationsAsRead = useCallback(async () => {
+    if (!activeUser?.id) return;
+    setInboxNotifications(prev =>
+      prev.map(n => ({ ...n, is_read: true }))
+    );
+    await markAllDbNotificationsAsRead(activeUser.id);
+  }, [activeUser?.id]);
+
+  const createInboxNotification = useCallback(async (payload) => {
+    try {
+      const res = await createDbNotification(payload);
+      if (payload.userId === activeUser?.id && res.data) {
+        setInboxNotifications(prev => [res.data, ...prev]);
+      }
+      return res;
+    } catch (err) {
+      console.warn('[AppContext createInboxNotification warning]:', err);
+      return { error: err };
+    }
+  }, [activeUser?.id]);
 
   const FEED_PAGE_SIZE = 10;
 
@@ -1244,8 +1392,9 @@ export function AppProvider({ children }) {
       throw new Error('You must be signed in to upload photos.');
     }
 
-    if (!file.type.startsWith('image/')) {
-      throw new Error('Please select a valid image file (PNG, JPG, WEBP, GIF, SVG).');
+    const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!file || !ALLOWED_MIME_TYPES.includes(file.type)) {
+      throw new Error('Please select a valid image file (JPEG, PNG, WEBP, GIF). SVG files are not permitted for security.');
     }
 
     const MAX_SIZE = 10 * 1024 * 1024; // 10 MB limit
@@ -1255,6 +1404,9 @@ export function AppProvider({ children }) {
 
     const fileExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
     const sanitizedExt = fileExt.replace(/[^a-z0-9]/g, '') || 'jpg';
+    if (sanitizedExt === 'svg') {
+      throw new Error('SVG files are not permitted for security.');
+    }
     const fileName = `post_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}.${sanitizedExt}`;
     const filePath = `${activeUser.id}/${fileName}`;
 
@@ -1293,6 +1445,61 @@ export function AppProvider({ children }) {
     return publicUrlData?.publicUrl || null;
   };
 
+  // Dispatch notifications when users are @mentioned in a post
+  const dispatchPostMentionNotifications = useCallback(async (targetPost, content) => {
+    try {
+      const mentions = extractMentions(content);
+      if (!mentions || mentions.length === 0) return;
+
+      // Deduplicate mentions within this post (case-insensitive)
+      const uniqueHandles = Array.from(new Set(mentions.map(h => h.toLowerCase())));
+      const myUsername = (activeUser?.username || '').replace(/^@/, '').toLowerCase();
+
+      for (const handle of uniqueHandles) {
+        // Exclude self-mention immediately
+        if (handle === myUsername) continue;
+
+        if (isSupabaseConfigured && supabase) {
+          // In database-backed mode, invoke verified server-side RPC function.
+          // The function validates that caller authored targetPost.id and that
+          // @handle is genuinely in the post text.
+          sendMentionNotification({
+            postId: targetPost.id,
+            commentId: null,
+            username: handle,
+          }).catch(() => {});
+        } else {
+          // Fallback in demo / session mode
+          const loadedAuthor = posts.map(p => p.author).find(
+            a => a?.username?.replace(/^@/, '')?.toLowerCase() === handle
+          );
+          if (loadedAuthor?.id && loadedAuthor.id !== activeUser?.id) {
+            createDbNotification({
+              userId: loadedAuthor.id,
+              actorId: activeUser.id,
+              type: 'mention',
+              postId: targetPost.id,
+              actor: {
+                id: activeUser.id,
+                name: activeUser.name,
+                username: activeUser.username,
+                avatar: activeUser.avatar,
+              },
+              post: {
+                id: targetPost.id,
+                content: targetPost.content,
+                image_url: targetPost.image || targetPost.image_url,
+              },
+              message: `${activeUser.name || activeUser.username} mentioned you in a post: "${content.slice(0, 45)}"`,
+            }).catch(() => {});
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[dispatchPostMentionNotifications warning]:', err);
+    }
+  }, [activeUser, posts]);
+
   // Add / publish a post
   const addPost = async (contentOrObj, maybeCategory, maybeImage) => {
     if (!activeUser) {
@@ -1300,12 +1507,13 @@ export function AppProvider({ children }) {
       return { data: null, error: new Error('Please sign in to publish a post.') };
     }
 
-    let content, category, imageFile, imageUrl;
+    let content, category, imageFile, imageUrl, location;
     if (typeof contentOrObj === 'object' && contentOrObj !== null) {
       content = contentOrObj.content;
       category = contentOrObj.category || 'General';
       imageFile = contentOrObj.imageFile || null;
       imageUrl = contentOrObj.imageUrl || null;
+      location = contentOrObj.location || null;
     } else {
       content = contentOrObj;
       category = maybeCategory || 'General';
@@ -1359,6 +1567,9 @@ export function AppProvider({ children }) {
         }
 
         const formatted = formatSupabasePost(data);
+        if (location) {
+          formatted.location = location;
+        }
 
         // Prepend to posts state without duplicates
         setPosts(prev => {
@@ -1368,7 +1579,13 @@ export function AppProvider({ children }) {
           return Array.from(map.values());
         });
 
-        addNotification('Post published to community feed!');
+        setIsDemoMode(false);
+        setPostsError(null);
+
+        // Notify mentioned users in post
+        dispatchPostMentionNotifications(formatted, trimmedContent);
+
+        addNotification('Your post has been published successfully!');
         return { data: formatted, error: null };
       } else {
         // Fallback for unconfigured / demo mode
@@ -1380,6 +1597,7 @@ export function AppProvider({ children }) {
           category,
           content: trimmedContent,
           image: finalImageUrl,
+          location: location || 'Pune, Maharashtra',
           likes: 0,
           comments: 0,
           isLiked: false,
@@ -1387,6 +1605,10 @@ export function AppProvider({ children }) {
           isDemo: true,
         };
         setPosts(prev => [demoPost, ...prev]);
+
+        // Notify mentioned users in demo post
+        dispatchPostMentionNotifications(demoPost, trimmedContent);
+
         addNotification('Post published (Demo Mode)');
         return { data: demoPost, error: null };
       }
@@ -1398,17 +1620,27 @@ export function AppProvider({ children }) {
 
   // Toggle saving / unsaving a post with Supabase persistence
   const toggleSavePost = async (postId) => {
+    if (!postId) return { error: new Error('Post ID is required.') };
+
     if (!activeUser) {
       addNotification('Please sign in to bookmark posts.');
       return { error: new Error('User not authenticated') };
     }
 
-    const isCurrentlySaved = savedPostIds.has(postId);
+    // Prevent duplicate concurrent requests for the same post ID
+    if (inFlightSaveIdsRef.current.has(postId)) {
+      return { error: null, inFlight: true };
+    }
+    inFlightSaveIdsRef.current.add(postId);
 
-    if (!isCurrentlySaved) {
-      // 1. Save post to Supabase
-      if (isSupabaseConfigured && supabase) {
-        try {
+    const isCurrentlySaved = savedPostIds.has(postId);
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isSupabaseUuid = typeof postId === 'string' && UUID_REGEX.test(postId);
+
+    try {
+      if (!isCurrentlySaved) {
+        // 1. Save post to Supabase if valid UUID
+        if (isSupabaseConfigured && supabase && activeUser?.id && isSupabaseUuid) {
           const { error } = await supabase
             .from('saved_posts')
             .insert({
@@ -1422,25 +1654,14 @@ export function AppProvider({ children }) {
             addNotification(msg);
             return { error };
           }
-
-          setSavedPostIds(prev => new Set([...prev, postId]));
-          addNotification('Post saved to your bookmarks!');
-          return { error: null };
-        } catch (err) {
-          const msg = getSavedPostErrorMessage(err);
-          addNotification(msg);
-          return { error: err };
         }
-      } else {
-        // Fallback for demo mode
+
         setSavedPostIds(prev => new Set([...prev, postId]));
-        addNotification('Post saved (Demo Mode)');
-        return { error: null };
-      }
-    } else {
-      // 2. Unsave post from Supabase
-      if (isSupabaseConfigured && supabase) {
-        try {
+        addNotification('Post saved to your bookmarks!');
+        return { error: null, saved: true };
+      } else {
+        // 2. Unsave post from Supabase if valid UUID
+        if (isSupabaseConfigured && supabase && activeUser?.id && isSupabaseUuid) {
           const { error } = await supabase
             .from('saved_posts')
             .delete()
@@ -1452,21 +1673,8 @@ export function AppProvider({ children }) {
             addNotification(msg);
             return { error };
           }
-
-          setSavedPostIds(prev => {
-            const next = new Set(prev);
-            next.delete(postId);
-            return next;
-          });
-          setSavedPosts(prev => prev.filter(p => p.id !== postId));
-          addNotification('Post removed from saved bookmarks.');
-          return { error: null };
-        } catch (err) {
-          const msg = getSavedPostErrorMessage(err);
-          addNotification(msg);
-          return { error: err };
         }
-      } else {
+
         setSavedPostIds(prev => {
           const next = new Set(prev);
           next.delete(postId);
@@ -1474,8 +1682,14 @@ export function AppProvider({ children }) {
         });
         setSavedPosts(prev => prev.filter(p => p.id !== postId));
         addNotification('Post removed from saved bookmarks.');
-        return { error: null };
+        return { error: null, saved: false };
       }
+    } catch (err) {
+      const msg = getSavedPostErrorMessage(err);
+      addNotification(msg);
+      return { error: err };
+    } finally {
+      inFlightSaveIdsRef.current.delete(postId);
     }
   };
 
@@ -1671,6 +1885,9 @@ export function AppProvider({ children }) {
           setLikedPostIds(prev => new Set([...prev, postId]));
           setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: (p.likes || 0) + 1 } : p));
           setSavedPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: (p.likes || 0) + 1 } : p));
+
+          // In database-backed mode, PostgreSQL trigger trg_notify_on_like
+          // authoritatively creates the notification for the post author.
           return { error: null };
         } catch (err) {
           console.error('[Supabase toggleLikePost exception]:', err);
@@ -1682,6 +1899,30 @@ export function AppProvider({ children }) {
         // Fallback for demo mode
         setLikedPostIds(prev => new Set([...prev, postId]));
         setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: (p.likes || 0) + 1 } : p));
+
+        const targetPost = posts.find(p => p.id === postId);
+        const postAuthorId = targetPost?.author?.id || targetPost?.author_id;
+        if (postAuthorId && postAuthorId !== activeUser.id) {
+          createDbNotification({
+            userId: postAuthorId,
+            actorId: activeUser.id,
+            type: 'like',
+            postId,
+            actor: {
+              id: activeUser.id,
+              name: activeUser.name,
+              username: activeUser.username,
+              avatar: activeUser.avatar,
+            },
+            post: targetPost ? {
+              id: targetPost.id,
+              content: targetPost.content,
+              image_url: targetPost.image || targetPost.image_url,
+            } : null,
+            message: `${activeUser.name || activeUser.username} liked your post`,
+          }).catch(() => {});
+        }
+
         return { error: null };
       }
     } else {
@@ -1893,6 +2134,117 @@ export function AppProvider({ children }) {
     return { data: localComments, error: null };
   }, [localCommentsMap]);
 
+  // Helper to dispatch notifications for comments, replies, and mentions
+  const dispatchCommentNotifications = useCallback((targetPostId, commentContent, parentCommentId, createdCommentId) => {
+    try {
+      const isDbBacked = Boolean(isSupabaseConfigured && supabase);
+      const targetPost = posts.find(p => p.id === targetPostId) || savedPosts.find(p => p.id === targetPostId);
+      const postAuthorId = targetPost?.author?.id || targetPost?.author_id;
+
+      // In database-backed mode, PostgreSQL trigger trg_notify_on_comment
+      // authoritatively creates comment and comment_reply notifications.
+      // We only create comment/comment_reply notifications in demo / local fallback mode.
+      if (!isDbBacked) {
+        // 1. If this is a reply to another comment, notify the parent comment's author
+        if (parentCommentId) {
+          const localList = localCommentsMap[targetPostId] || [];
+          const parentComment = localList.find(c => c.id === parentCommentId);
+          const parentAuthorId = parentComment?.author?.id || parentComment?.authorId || parentComment?.author_id;
+          if (parentAuthorId && parentAuthorId !== activeUser?.id) {
+            createDbNotification({
+              userId: parentAuthorId,
+              actorId: activeUser.id,
+              type: 'comment_reply',
+              postId: targetPostId,
+              commentId: createdCommentId,
+              actor: {
+                id: activeUser.id,
+                name: activeUser.name,
+                username: activeUser.username,
+                avatar: activeUser.avatar,
+              },
+              post: targetPost ? {
+                id: targetPost.id,
+                content: targetPost.content,
+                image_url: targetPost.image || targetPost.image_url,
+              } : null,
+              message: `${activeUser.name || activeUser.username} replied to your comment: "${commentContent.slice(0, 45)}"`,
+            }).catch(() => {});
+          }
+        }
+
+        // 2. Notify the post author (if not self and not already notified as parent author)
+        if (postAuthorId && postAuthorId !== activeUser?.id) {
+          createDbNotification({
+            userId: postAuthorId,
+            actorId: activeUser.id,
+            type: 'comment',
+            postId: targetPostId,
+            commentId: createdCommentId,
+            actor: {
+              id: activeUser.id,
+              name: activeUser.name,
+              username: activeUser.username,
+              avatar: activeUser.avatar,
+            },
+            post: targetPost ? {
+              id: targetPost.id,
+              content: targetPost.content,
+              image_url: targetPost.image || targetPost.image_url,
+            } : null,
+            message: `${activeUser.name || activeUser.username} commented on your post: "${commentContent.slice(0, 45)}"`,
+          }).catch(() => {});
+        }
+      }
+
+      // 3. Mentions in comment text
+      const mentions = extractMentions(commentContent);
+      if (mentions.length > 0) {
+        const uniqueHandles = Array.from(new Set(mentions.map(h => h.toLowerCase())));
+        const myUsername = (activeUser?.username || '').replace(/^@/, '').toLowerCase();
+
+        uniqueHandles.forEach(handle => {
+          if (handle === myUsername) return; // skip self-mention
+
+          if (isDbBacked) {
+            // Server-side verified RPC invocation
+            sendMentionNotification({
+              postId: targetPostId,
+              commentId: createdCommentId,
+              username: handle,
+            }).catch(() => {});
+          } else {
+            // Local fallback in demo mode
+            const matchingUser = posts.map(p => p.author).find(a => a?.username?.replace(/^@/, '')?.toLowerCase() === handle);
+            if (matchingUser?.id && matchingUser.id !== activeUser?.id) {
+              createDbNotification({
+                userId: matchingUser.id,
+                actorId: activeUser.id,
+                type: 'mention',
+                postId: targetPostId,
+                commentId: createdCommentId,
+                actor: {
+                  id: activeUser.id,
+                  name: activeUser.name,
+                  username: activeUser.username,
+                  avatar: activeUser.avatar,
+                },
+                post: targetPost ? {
+                  id: targetPost.id,
+                  content: targetPost.content,
+                  image_url: targetPost.image || targetPost.image_url,
+                } : null,
+                message: `${activeUser.name || activeUser.username} mentioned you in a comment`,
+              }).catch(() => {});
+            }
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('[dispatchCommentNotifications warning]:', err);
+    }
+  }, [activeUser, posts, savedPosts, localCommentsMap]);
+
   // Add a comment or reply to a post
   const addComment = async (postId, content, parentId = null) => {
     if (!activeUser) {
@@ -2005,6 +2357,7 @@ export function AppProvider({ children }) {
           setPosts(prev => prev.map(p => p.id === postId ? { ...p, comments: (p.comments || 0) + 1 } : p));
           setSavedPosts(prev => prev.map(p => p.id === postId ? { ...p, comments: (p.comments || 0) + 1 } : p));
           addNotification('Reply posted!');
+          dispatchCommentNotifications(postId, trimmed, parentId, data.id);
           return { data: newReply, error: null };
         }
 
@@ -2060,6 +2413,7 @@ export function AppProvider({ children }) {
         setPosts(prev => prev.map(p => p.id === postId ? { ...p, comments: (p.comments || 0) + 1 } : p));
         setSavedPosts(prev => prev.map(p => p.id === postId ? { ...p, comments: (p.comments || 0) + 1 } : p));
         addNotification('Comment posted!');
+        dispatchCommentNotifications(postId, trimmed, null, data.id);
 
         return { data: newComment, error: null };
       } catch (err) {
@@ -2121,6 +2475,7 @@ export function AppProvider({ children }) {
       setPosts(prev => prev.map(p => p.id === postId ? { ...p, comments: (p.comments || 0) + 1 } : p));
       setSavedPosts(prev => prev.map(p => p.id === postId ? { ...p, comments: (p.comments || 0) + 1 } : p));
       addNotification(parentId ? 'Reply posted!' : 'Comment posted!');
+      dispatchCommentNotifications(postId, trimmed, parentId, demoComment.id);
       return { data: demoComment, error: null };
     }
   };
@@ -2214,6 +2569,18 @@ export function AppProvider({ children }) {
 
     if (!isSupabaseConfigured || !supabase) {
       addNotification('Followed user (Demo mode).');
+      createDbNotification({
+        userId: targetUserId,
+        actorId: activeUser.id,
+        type: 'follow',
+        actor: {
+          id: activeUser.id,
+          name: activeUser.name,
+          username: activeUser.username,
+          avatar: activeUser.avatar,
+        },
+        message: `${activeUser.name || activeUser.username} started following you`,
+      }).catch(() => {});
       return { data: { following: true }, error: null };
     }
 
@@ -2248,6 +2615,8 @@ export function AppProvider({ children }) {
       }
 
       addNotification('Successfully followed user!');
+      // In database-backed mode, PostgreSQL trigger trg_notify_on_follow
+      // authoritatively creates the follow notification for targetUserId.
       return { data: { following: true }, error: null };
     } catch (err) {
       // Revert optimistic update
@@ -3030,12 +3399,21 @@ export function AppProvider({ children }) {
 
   // Derive reactive saved posts with interactions
   const savedPostsWithInteractions = useMemo(() => {
-    return savedPosts.map(p => ({
-      ...p,
-      isSaved: savedPostIds.has(p.id),
-      isLiked: likedPostIds.has(p.id),
-    }));
-  }, [savedPosts, savedPostIds, likedPostIds]);
+    const allAvailable = [...savedPosts, ...posts, ...INITIAL_POSTS];
+    const seenIds = new Set();
+    const combined = [];
+    for (const p of allAvailable) {
+      if (savedPostIds.has(p.id) && !seenIds.has(p.id)) {
+        seenIds.add(p.id);
+        combined.push({
+          ...p,
+          isSaved: true,
+          isLiked: likedPostIds.has(p.id),
+        });
+      }
+    }
+    return combined;
+  }, [savedPosts, posts, savedPostIds, likedPostIds]);
 
   // Derive search/category filtered posts
   const filteredPosts = useMemo(() => {
@@ -3106,6 +3484,14 @@ export function AppProvider({ children }) {
     refreshEcoActions: fetchEcoActions,
     theme,
     notifications,
+    inboxNotifications,
+    unreadNotificationsCount,
+    notificationsLoading,
+    notificationsError,
+    fetchUserNotifications,
+    markNotificationAsRead,
+    markAllNotificationsAsRead,
+    createInboxNotification,
     isActionModalOpen,
     setActionModalOpen,
     isReportModalOpen,
@@ -3128,6 +3514,9 @@ export function AppProvider({ children }) {
     addBonusPoints,
     totalEcoPoints,
     ecoPoints: activeUser ? activeUser.ecoPoints : totalEcoPoints,
+    stories,
+    addStory,
+    markStorySeen,
     addNotification
   };
 

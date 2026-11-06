@@ -1,7 +1,9 @@
-import { X, MapPin, Calendar, Tag } from 'lucide-react';
+import { X, MapPin, Calendar, Tag, Bookmark } from 'lucide-react';
 import { formatTimeAgo } from '../../utils/formatTime';
+import { useAppContext } from '../../context/AppContext';
 
 export const ExploreDetailModal = ({ isOpen, onClose, item }) => {
+  const { savedPostIds, toggleSavePost } = useAppContext();
   if (!isOpen || !item) return null;
 
   const isPost = item.type === 'post' || (!item.type && (item.content !== undefined || item.author !== undefined));
@@ -72,9 +74,28 @@ export const ExploreDetailModal = ({ isOpen, onClose, item }) => {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>{formatTimeAgo(dateStr)}</span>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                <Calendar className="w-3.5 h-3.5" />
+                <span>{formatTimeAgo(dateStr)}</span>
+              </div>
+              {isPost && item.id && (
+                <button
+                  type="button"
+                  onClick={() => toggleSavePost && toggleSavePost(item.id)}
+                  aria-label={savedPostIds?.has(item.id) ? 'Remove saved post' : 'Save post'}
+                  title={savedPostIds?.has(item.id) ? 'Remove saved post' : 'Save post'}
+                  className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none cursor-pointer"
+                >
+                  <Bookmark
+                    className={`w-4 h-4 transition-colors ${
+                      savedPostIds?.has(item.id)
+                        ? 'fill-eco-600 text-eco-600 dark:fill-eco-400 dark:text-eco-400'
+                        : 'text-slate-400 hover:text-eco-600'
+                    }`}
+                  />
+                </button>
+              )}
             </div>
           </div>
 

@@ -1,3 +1,5 @@
+import { DEMO_POSTS } from './mockPosts.js';
+
 export const INITIAL_USER = {
   id: 'u1',
   name: 'User',
@@ -17,43 +19,7 @@ export const INITIAL_TOPICS = [
   { id: 't6', name: '🐾 वन्यजीव संरक्षण – Wildlife Protection', description: 'Saving endangered species and their habitats.', postCount: 712, image: 'https://images.unsplash.com/photo-1516934812328-9892994d5462?w=500&q=80' }
 ];
 
-export const INITIAL_POSTS = [
-  {
-    id: 'p1',
-    author: { name: 'Aarya', username: '@aarya_green', avatar: 'https://ui-avatars.com/api/?name=Aarya&background=059669&color=fff' },
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
-    category: '♻️ कचरा व्यवस्थापन – Waste Management',
-    content: 'Plastic waste near our local lake is increasing. Our community is organizing a cleanup this Sunday. Let\'s come together for nature! 🌍💚',
-    image: 'https://images.unsplash.com/photo-1534489434862-23c2a1290e66?w=800&q=80',
-    likes: 124,
-    comments: 18,
-    isLiked: false,
-    isSaved: false
-  },
-  {
-    id: 'p2',
-    author: { name: 'Rohan', username: '@rohan_saves', avatar: 'https://ui-avatars.com/api/?name=Rohan&background=2563eb&color=fff' },
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-    category: '🌱 शाश्वत जीवनशैली – Sustainable Living',
-    content: 'Did you know that enough sunlight hits the earth in one hour to power the entire world for a year? The potential for solar energy is limitless. Let\'s keep pushing for clean energy transition!',
-    likes: 342,
-    comments: 45,
-    isLiked: false,
-    isSaved: false
-  },
-  {
-    id: 'p3',
-    author: { name: 'Meera', username: '@meera_nature', avatar: 'https://ui-avatars.com/api/?name=Meera&background=db2777&color=fff' },
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(),
-    category: '🌳 वृक्षसंवर्धन – Tree Conservation',
-    content: 'Spent the weekend planting trees with the local community group. We managed to plant over 200 saplings! Every tree makes a difference. 🌳💪 आजची कृती, उद्याचे भविष्य.',
-    image: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&q=80',
-    likes: 560,
-    comments: 32,
-    isLiked: false,
-    isSaved: false
-  }
-];
+export const INITIAL_POSTS = DEMO_POSTS;
 
 export const INITIAL_CAMPAIGNS = [
   { id: 'c1', title: '#BeatPlasticPollution', description: 'Join the global movement to reduce single-use plastic consumption by 50% this month.', participants: 12500, goal: 20000, image: 'https://images.unsplash.com/photo-1621451537084-482c73073a0f?w=600&q=80', isJoined: false },

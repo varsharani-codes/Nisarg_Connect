@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Activity, Target, User, Plus, AlertTriangle } from 'lucide-react';
+import { Home, Activity, Target, User, Plus, Film } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useAppContext } from '../../context/AppContext';
 import { useTranslation } from 'react-i18next';
@@ -10,10 +10,10 @@ export const MobileNav = () => {
 
   const mobileNavItems = [
     { icon: Home, label: t('sidebar.home', 'Home'), path: '/' },
-    { icon: Activity, label: t('sidebar.pulse', 'Pulse'), path: '/pulse', isPulse: true },
+    { icon: Film, label: t('sidebar.ecovibes', 'EcoVibes'), path: '/ecovibes' },
     { icon: Target, label: t('sidebar.campaigns', 'Campaigns'), path: '/campaigns' },
+    { icon: Activity, label: t('sidebar.pulse', 'Pulse'), path: '/pulse', isPulse: true },
     { icon: User, label: t('sidebar.profile', 'Profile'), path: '/profile' },
-    { icon: AlertTriangle, label: t('sidebar.report_issue', 'Report'), action: 'report' },
   ];
 
   return (

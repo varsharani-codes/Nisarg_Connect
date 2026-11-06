@@ -100,6 +100,31 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   animation: blob 16s ease-in-out infinite;
 }
 
+/* Instagram-style heart pop animation for double-tap */
+@keyframes heart-burst {
+  0% { transform: scale(0) rotate(-12deg); opacity: 0; }
+  25% { transform: scale(1.25) rotate(0deg); opacity: 1; }
+  50% { transform: scale(0.95) rotate(4deg); opacity: 1; }
+  75% { transform: scale(1.05) rotate(0deg); opacity: 0.95; }
+  100% { transform: scale(1.15) rotate(0deg); opacity: 0; }
+}
+
+.animate-heart-burst {
+  animation: heart-burst 850ms cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+/* Animated heart button pop effect */
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.38); }
+  65% { transform: scale(0.88); }
+  100% { transform: scale(1); }
+}
+
+.animate-heart-pop {
+  animation: heart-pop 420ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
 .animation-delay-2000 {
   animation-delay: 2s;
 }

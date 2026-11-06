@@ -18,21 +18,7 @@
 -- ==============================================================================
 
 BEGIN;
-Now pause Phase 4 work and inspect Git configuration for my NisargConnect project.
 
-Run read-only checks and report:
-
-1. Is Git initialized?
-2. What is the current branch?
-3. Does a remote named origin exist?
-4. What is the origin repository URL?
-5. Are there uncommitted changes?
-6. Does .gitignore exclude .env, .env.* (while allowing .env.example), node_modules and dist?
-7. Are any environment files or credentials tracked by Git?
-
-Do not display secret values.
-
-IMPORTANT: Do not modify files, commit, push, pull, reset, delete or overwrite anything. This is inspection only.
 -- 1. Add parent_id column referencing public.comments(id) on delete cascade
 ALTER TABLE public.comments 
   ADD COLUMN IF NOT EXISTS parent_id uuid REFERENCES public.comments(id) ON DELETE CASCADE;

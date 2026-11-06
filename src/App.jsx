@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { Home } from './pages/Home';
+import { EcoVibes } from './pages/EcoVibes';
 import { Pulse } from './pages/Pulse';
 import { Explore } from './pages/Explore';
 import { Campaigns } from './pages/Campaigns';
 import { Challenges } from './pages/Challenges';
 import { Impact } from './pages/Impact';
 import { SavedPosts } from './pages/SavedPosts';
+import { Notifications } from './pages/Notifications';
 import { Profile } from './pages/Profile';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
@@ -40,6 +42,9 @@ function App() {
       <Routes>
         <Route path="/" element={<AppLayout />}>
           <Route index element={<Home />} />
+          <Route path="feed" element={<Home />} />
+          <Route path="ecovibes" element={<EcoVibes />} />
+          <Route path="reels" element={<Navigate to="/ecovibes" replace />} />
           <Route path="post/:postId" element={<Home />} />
           <Route path="pulse" element={<Pulse />} />
           <Route path="explore" element={<Explore />} />
@@ -47,6 +52,7 @@ function App() {
           <Route path="challenges" element={<Challenges />} />
           <Route path="impact" element={<Impact />} />
           <Route path="saved" element={<SavedPosts />} />
+          <Route path="notifications" element={<Notifications />} />
           <Route path="profile" element={<Profile />} />
           <Route path="profile/:id" element={<Profile />} />
           <Route path="login" element={<Login />} />

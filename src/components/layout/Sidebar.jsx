@@ -1,21 +1,28 @@
 import { NavLink, Link } from 'react-router-dom';
-import { Home, Activity, Compass, Target, Trophy, BarChart2, Bookmark, User, Plus, AlertTriangle } from 'lucide-react';
+import { Home, Activity, Compass, Target, Trophy, BarChart2, Bookmark, Bell, User, Plus, AlertTriangle, Film } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useAppContext } from '../../context/AppContext';
 import { useTranslation } from 'react-i18next';
 
 export const Sidebar = ({ className }) => {
-  const { setActionModalOpen, setReportModalOpen } = useAppContext();
+  const { setActionModalOpen, setReportModalOpen, unreadNotificationsCount } = useAppContext();
   const { t } = useTranslation();
 
   const navItems = [
     { icon: Home, label: t('sidebar.home', 'Home'), path: '/' },
+    { icon: Film, label: t('sidebar.ecovibes', 'EcoVibes'), path: '/ecovibes' },
     { icon: Activity, label: t('sidebar.pulse', 'Nisarg Pulse'), path: '/pulse', isPulse: true },
     { icon: Compass, label: t('sidebar.explore', 'Explore'), path: '/explore' },
     { icon: Target, label: t('sidebar.campaigns', 'Campaigns'), path: '/campaigns' },
     { icon: Trophy, label: t('sidebar.challenges', 'Challenges'), path: '/challenges' },
     { icon: BarChart2, label: t('sidebar.impact', 'Impact'), path: '/impact' },
     { icon: Bookmark, label: t('sidebar.saved_posts', 'Saved Posts'), path: '/saved' },
+    { 
+      icon: Bell, 
+      label: t('sidebar.notifications', 'Notifications'), 
+      path: '/notifications',
+      badge: unreadNotificationsCount > 0 ? (unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount) : null
+    },
     { icon: User, label: t('sidebar.profile', 'Profile'), path: '/profile' },
   ];
 
@@ -37,6 +44,11 @@ export const Sidebar = ({ className }) => {
           >
             <item.icon className="w-5 h-5 shrink-0" />
             <span className="text-sm flex-1">{item.label}</span>
+            {item.badge && (
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-eco-600 text-white shadow-xs">
+                {item.badge}
+              </span>
+            )}
             {item.isPulse && (
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
