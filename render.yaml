@@ -2,7 +2,7 @@ services:
   - type: web
     name: nisargconnect
     runtime: static
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci --include=optional && npm run build
     staticPublishPath: ./dist
     routes:
       - type: rewrite
@@ -17,8 +17,9 @@ services:
         value: nosniff
     envVars:
       - key: NODE_VERSION
-        value: 20.18.0
+        value: 22.14.0
       - key: VITE_SUPABASE_URL
         sync: false
       - key: VITE_SUPABASE_ANON_KEY
         sync: false
+
